@@ -11,8 +11,9 @@ export function StoreMode() {
   const [selected, setSelected] = useState<SellingMode | null>(null);
   const [busy, setBusy] = useState(false);
   const value = selected ?? mode.data;
+  const ready = !mode.isError && !!mode.data;
   const save = async () => {
-    if (!value || busy || !mode.data) return;
+    if (!value || busy || !ready) return;
     setBusy(true);
     try {
       const { data, error } = await supabase
@@ -38,7 +39,11 @@ export function StoreMode() {
       <p className="text-sm text-muted-foreground">
         Change new sales without deleting products, cancelling orders or revoking prior downloads.
       </p>
-      {mode.isError && <p className="text-destructive">Store configuration unavailable.</p>}
+      {mode.isError && (
+        <p className="text-destructive">
+          Database setup is incomplete or unavailable. The mode switch is disabled until it is ready.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         {(["digital", "physical", "hybrid"] as const).map((option) => (
           <label key={option} className="flex items-start gap-2 rounded-xl border p-3">
@@ -46,7 +51,7 @@ export function StoreMode() {
               type="radio"
               name="selling-mode"
               checked={value === option}
-              disabled={busy || !mode.data}
+              disabled={busy || !ready}
               onChange={() => setSelected(option)}
             />
             <span>
@@ -62,7 +67,7 @@ export function StoreMode() {
           </label>
         ))}
       </div>
-      <Button disabled={busy || !mode.data || value === mode.data} onClick={() => void save()}>
+      <Button disabled={busy || !ready || value === mode.data} onClick={() => void save()}>
         {busy ? "Saving…" : "Save selling mode"}
       </Button>
       <p className="text-xs text-muted-foreground">

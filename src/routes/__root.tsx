@@ -27,6 +27,7 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 import { DeliveryNotification } from "@/components/product/DeliveryNotification";
 import { supabase } from "@/integrations/supabase/client";
 import { useSellingMode } from "@/lib/digital";
+import { storeAvailability } from "@/lib/store-availability";
 import { Marketplace } from "@/components/digital/Marketplace";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
@@ -217,14 +218,9 @@ function RootComponent() {
 function ModeLayout() {
   const mode = useSellingMode();
   const path = useRouterState({ select: (state) => state.location.pathname });
-  if (!mode.data) {
-    return (
-      <main className="mx-auto max-w-xl p-8">
-        {mode.isError ? "Store configuration unavailable. Refresh to retry." : "Loading store…"}
-      </main>
-    );
-  }
-  const digitalOnly = mode.data === "digital";
+  const availability = storeAvailability(mode.data, mode.isError);
+  const digitalOnly = availability.digitalOnly;
+  const checkoutPaused = !availability.ready && (path === "/checkout" || path === "/digital");
   const physicalRoute =
     ["/", "/products", "/cart", "/checkout", "/shipping"].includes(path) ||
     path.startsWith("/products/");
@@ -245,7 +241,7 @@ function ModeLayout() {
       ) : (
         <Header />
       )}
-      {mode.data === "hybrid" && (
+      {availability.hybrid && (
         <div className="border-b px-5 py-2 text-center text-sm">
           <Link to="/products">Physical shop</Link>
           {" · "}
@@ -256,7 +252,29 @@ function ModeLayout() {
           <Link to="/account">My account</Link>
         </div>
       )}
-      <main className="flex-1">{digitalOnly && physicalRoute ? <Marketplace /> : <Outlet />}</main>
+      {!availability.ready && (
+        <div role="status" className="border-b px-5 py-3 text-center text-sm">
+          Store setup is incomplete. Browse products or manage your account; new sales are paused.
+          <button className="ml-2 underline" onClick={() => void mode.refetch()}>
+            Retry configuration
+          </button>
+        </div>
+      )}
+      <main className="flex-1">
+        {checkoutPaused ? (
+          <section className="mx-auto max-w-xl space-y-4 p-8">
+            <h1 className="font-display text-2xl">Checkout unavailable</h1>
+            <p>New purchases are paused until the store configuration is ready.</p>
+            <Link to="/account" className="underline">
+              View existing orders
+            </Link>
+          </section>
+        ) : digitalOnly && physicalRoute ? (
+          <Marketplace />
+        ) : (
+          <Outlet />
+        )}
+      </main>
       {digitalOnly ? (
         <footer className="border-t p-6 text-center text-sm text-muted-foreground">
           <Link to="/contact">Support</Link>

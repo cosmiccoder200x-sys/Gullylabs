@@ -24,6 +24,7 @@ import { AdminInventory } from "@/components/admin/AdminInventory";
 import { AdminCustomers } from "@/components/admin/AdminCustomers";
 import { ProductEditor } from "@/components/admin/ProductEditor";
 import { StoreMode } from "@/components/admin/StoreMode";
+import { useSellingMode } from "@/lib/digital";
 import { DigitalAdmin } from "@/components/admin/DigitalAdmin";
 import { Package, MessageCircle, CheckCircle, XCircle, Clock } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
@@ -209,6 +210,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function Admin() {
   const { user } = useAuth();
   const { data: isAdmin, isLoading } = useIsAdmin(user);
+  const mode = useSellingMode();
+  const digitalReady = !mode.isError && !!mode.data;
 
   if (isLoading) return <div className="p-12 text-center">Checking access…</div>;
   if (!isAdmin) {
@@ -230,7 +233,9 @@ function Admin() {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
           <TabsTrigger value="products">Physical products</TabsTrigger>
-          <TabsTrigger value="digital">Digital products</TabsTrigger>
+          <TabsTrigger value="digital" disabled={!digitalReady}>
+            Digital products
+          </TabsTrigger>
           <TabsTrigger value="inventory">Inventory</TabsTrigger>
           <TabsTrigger value="customers">Customers</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
@@ -254,7 +259,7 @@ function Admin() {
           <AdminProducts />
         </TabsContent>
         <TabsContent value="digital">
-          {user && <DigitalAdmin key={user.id} userId={user.id} />}
+          {user && digitalReady && <DigitalAdmin key={user.id} userId={user.id} />}
         </TabsContent>
         <TabsContent value="inventory">
           <AdminInventory />
