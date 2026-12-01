@@ -36,6 +36,7 @@ CREATE INDEX IF NOT EXISTS idx_products_low_stock
 -- 3. Improve lookup_order RPC — include fulfillment, payment, order_number
 --    Keep UUID variant; add order_number variant if missing
 -- ─────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.lookup_order(UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.lookup_order(_order_id UUID, _email TEXT)
 RETURNS TABLE (
   id UUID, order_number TEXT, status TEXT, total NUMERIC, created_at TIMESTAMPTZ,
@@ -54,6 +55,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 -- Order-number variant (for human-friendly tracking)
+DROP FUNCTION IF EXISTS public.lookup_order(TEXT, TEXT);
 CREATE OR REPLACE FUNCTION public.lookup_order(_order_number TEXT, _email TEXT)
 RETURNS TABLE (
   id UUID, order_number TEXT, status TEXT, total NUMERIC, created_at TIMESTAMPTZ,
@@ -71,6 +73,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   LIMIT 1;
 $$;
 
+REVOKE EXECUTE ON FUNCTION public.lookup_order(UUID, TEXT), public.lookup_order(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lookup_order(UUID, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lookup_order(TEXT, TEXT) TO anon, authenticated;
 

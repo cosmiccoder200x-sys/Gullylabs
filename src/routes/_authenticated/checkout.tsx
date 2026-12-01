@@ -214,6 +214,7 @@ function Checkout() {
       // Create Razorpay order via Edge Function
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
+      if (!token) throw new Error("Sign in again to continue payment");
 
       const res = await fetch(
         `${SUPABASE_URL}/functions/v1/create-razorpay-order`,
@@ -276,8 +277,8 @@ function Checkout() {
           } catch (err) {
             toast.error(
               err instanceof Error
-                ? `Payment verified but update failed: ${err.message}. Contact support.`
-                : "Payment completed but update failed. Contact support.",
+                ? `Payment not yet confirmed: ${err.message}. Check your order status before retrying.`
+                : "Payment not yet confirmed. Check your order status before retrying.",
             );
             // Still navigate to confirmation — webhook will handle final status
             navigate({ to: "/order-confirmation/$orderId", params: { orderId } });
@@ -331,6 +332,7 @@ function Checkout() {
 
     processingRef.current = true;
     setBusy(true);
+    let createdOrderId: string | null = null;
 
     try {
       const orderItems = items.map((i) => ({
@@ -349,6 +351,10 @@ function Checkout() {
       });
 
       if (error) throw error;
+      createdOrderId = orderId;
+      qc.invalidateQueries({ queryKey: ["cart"] });
+      qc.invalidateQueries({ queryKey: ["cart-validation"] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
 
       if (paymentMethod === "online") {
         // Open Razorpay checkout
@@ -363,6 +369,9 @@ function Checkout() {
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Order failed");
+      if (createdOrderId) {
+        navigate({ to: "/order-confirmation/$orderId", params: { orderId: createdOrderId } });
+      }
       setBusy(false);
       processingRef.current = false;
     }

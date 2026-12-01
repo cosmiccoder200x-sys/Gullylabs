@@ -16,6 +16,7 @@ CREATE TYPE public.payment_status AS ENUM (
     'pending',
     'authorized',
     'captured',
+    'paid',
     'failed',
     'refunded',
     'cancelled'
@@ -124,7 +125,7 @@ DECLARE
     img RECORD;
     idx INT := 0;
 BEGIN
-    FOR prod IN SELECT id, images FROM public.products WHERE images IS NOT NULL AND jsonb_array_length(images) > 0 LOOP
+    FOR prod IN SELECT id, name, images FROM public.products WHERE images IS NOT NULL AND jsonb_array_length(images) > 0 LOOP
         idx := 0;
         FOR img IN SELECT * FROM jsonb_array_elements(prod.images) WITH ORDINALITY AS elem(val, ord) LOOP
             INSERT INTO public.product_images (product_id, image_url, alt_text, sort_order, is_primary)
@@ -146,6 +147,7 @@ END $$;
 ALTER TABLE public.product_variants
     ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true,
     ADD COLUMN IF NOT EXISTS attributes JSONB DEFAULT '{}'::jsonb,
+    ADD COLUMN IF NOT EXISTS mrp NUMERIC(10,2),
     ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'INR';
 
 -- Add unique constraint on SKU (where not null)
@@ -210,7 +212,7 @@ SET
         ELSE 'pending'
     END,
     fulfillment_status = CASE
-        WHEN status IN ('shipped', 'delivered') THEN status::public.fulfillment_status
+        WHEN status IN ('shipped', 'delivered') THEN status::text::public.fulfillment_status
         ELSE 'pending'::public.fulfillment_status
     END
 WHERE shipping_address_snapshot IS NULL;
@@ -231,7 +233,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders(created_at DES
 -- Already has product_name, price, variant_label - good
 -- Add mrp snapshot
 ALTER TABLE public.order_items
-    ADD COLUMN IF NOT EXISTS mrp NUMERIC(10,2);
+    ADD COLUMN IF NOT EXISTS mrp NUMERIC(10,2),
+    ADD COLUMN IF NOT EXISTS sku TEXT;
 
 -- =========================================================
 -- PAYMENTS - New table for payment tracking
@@ -709,7 +712,7 @@ USING (
 -- =========================================================
 -- Addresses
 CREATE INDEX IF NOT EXISTS idx_addresses_user_id ON public.addresses(user_id);
-CREATE INDEX IF NOT EXISTS idx_addresses_postal_code ON public.addresses(postal_code);
+CREATE INDEX IF NOT EXISTS idx_addresses_pincode ON public.addresses(pincode);
 
 -- Cart items
 CREATE INDEX IF NOT EXISTS idx_cart_items_user_id ON public.cart_items(user_id);
