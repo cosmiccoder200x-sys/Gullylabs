@@ -67,11 +67,7 @@ serve(async (req) => {
     if (!(await verifyHmac(trustedOrderId + "|" + paymentId, input.razorpay_signature, secret))) {
       throw new PaymentError(400, "Invalid payment signature");
     }
-    const providerPayment = await providerJson(
-      "/payments/" + paymentId,
-      paymentKeyId(),
-      secret,
-    );
+    const providerPayment = await providerJson("/payments/" + paymentId, paymentKeyId(), secret);
     const captured = evidence(providerPayment, "captured");
     assertEvidence(captured, {
       orderId: trustedOrderId,
