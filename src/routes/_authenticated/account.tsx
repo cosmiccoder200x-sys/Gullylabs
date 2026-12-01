@@ -47,7 +47,12 @@ function Account() {
   const [tab, setTab] = useState("orders");
   useEffect(() => {
     const target = hash.replace(/^#/, "");
-    if (["orders", "downloads", "profile", "addresses", "wishlist", "returns", "referrals"].includes(target)) setTab(target);
+    if (
+      ["orders", "downloads", "profile", "addresses", "wishlist", "returns", "referrals"].includes(
+        target,
+      )
+    )
+      setTab(target);
     else if (mode.data === "digital") setTab("downloads");
   }, [hash, mode.data]);
   const { data: wishlist } = useWishlist(!!user);
@@ -366,7 +371,9 @@ function Account() {
                   <span className="text-sm text-muted-foreground">
                     {new Date(o.created_at).toLocaleDateString()}
                   </span>
-                  <span className="font-display text-xl font-semibold">{formatINR(Number(o.total))}</span>
+                  <span className="font-display text-xl font-semibold">
+                    {formatINR(Number(o.total))}
+                  </span>
                 </div>
                 <div className="space-y-1 text-sm">
                   {o.order_items?.map((it: Record<string, unknown>) => (

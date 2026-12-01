@@ -87,7 +87,12 @@ function ProductPage() {
   const qc = useQueryClient();
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
 
-  const { data: product, isLoading, isError, refetch } = useQuery({
+  const {
+    data: product,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["product", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -206,7 +211,10 @@ function ProductPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:py-12">
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap gap-2 text-sm text-muted-foreground">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex flex-wrap gap-2 text-sm text-muted-foreground"
+      >
         <Link to="/">Home</Link>
         <span>/</span>
         <Link to="/products">Products</Link>
@@ -215,7 +223,12 @@ function ProductPage() {
       </nav>
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="self-start lg:sticky lg:top-32">
-          <ProductImageGallery key={selectedVariantId ?? product.id} images={images} videos={videos} productName={product.name} />
+          <ProductImageGallery
+            key={selectedVariantId ?? product.id}
+            images={images}
+            videos={videos}
+            productName={product.name}
+          />
         </div>
 
         <div className="space-y-5">
@@ -231,14 +244,13 @@ function ProductPage() {
             <SocialShare productName={product.name} productSlug={product.slug} />
           </div>
           {product.review_count > 0 && (
-          <div className="flex items-center gap-2 text-sm">
-            <div className="flex items-center gap-1">
-              <Star className="size-4 fill-offer text-offer" />
-              <span className="font-bold">{product.rating}</span>
+            <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-1">
+                <Star className="size-4 fill-offer text-offer" />
+                <span className="font-bold">{product.rating}</span>
+              </div>
+              <span className="text-muted-foreground">({product.review_count} reviews)</span>
             </div>
-            <span className="text-muted-foreground">({product.review_count} reviews)</span>
-          </div>
-
           )}
           <p className="text-base text-muted-foreground">{product.short_description}</p>
 
@@ -279,7 +291,9 @@ function ProductPage() {
           )}
 
           <div className="flex items-baseline gap-3">
-            <span className="font-display text-4xl font-semibold tabular-nums">{formatINR(displayPrice)}</span>
+            <span className="font-display text-4xl font-semibold tabular-nums">
+              {formatINR(displayPrice)}
+            </span>
             {displayMrp && displayMrp > displayPrice && (
               <>
                 <span className="text-muted-foreground line-through">{formatINR(displayMrp)}</span>

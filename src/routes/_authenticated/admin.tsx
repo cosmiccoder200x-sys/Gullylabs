@@ -229,15 +229,29 @@ function Admin() {
       <p className="premium-eyebrow">Merchant workspace</p>
       <h1 className="mb-6 mt-2 font-display text-3xl sm:text-4xl">Merchant Hub</h1>
       <StoreMode />
-      <Tabs value={section} onValueChange={setSection} orientation="vertical" className="merchant-tabs grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <Tabs
+        value={section}
+        onValueChange={setSection}
+        orientation="vertical"
+        className="merchant-tabs grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]"
+      >
         <div className="min-w-0">
-          <label htmlFor="merchant-section" className="mb-2 block text-sm font-medium lg:hidden">Merchant section</label>
-          <select id="merchant-section" value={section} onChange={(e) => setSection(e.target.value)} className="w-full rounded-xl border bg-card p-3 lg:hidden">
+          <label htmlFor="merchant-section" className="mb-2 block text-sm font-medium lg:hidden">
+            Merchant section
+          </label>
+          <select
+            id="merchant-section"
+            value={section}
+            onChange={(e) => setSection(e.target.value)}
+            className="w-full rounded-xl border bg-card p-3 lg:hidden"
+          >
             <option value="dashboard">Dashboard</option>
             <option value="analytics">Analytics</option>
             <option value="orders">Orders</option>
             <option value="products">Physical products</option>
-            <option value="digital" disabled={!digitalReady}>Digital products</option>
+            <option value="digital" disabled={!digitalReady}>
+              Digital products
+            </option>
             <option value="inventory">Inventory</option>
             <option value="customers">Customers</option>
             <option value="categories">Categories</option>
@@ -254,7 +268,7 @@ function Admin() {
             <TabsTrigger value="orders">Orders</TabsTrigger>
             <TabsTrigger value="products">Physical products</TabsTrigger>
             <TabsTrigger value="digital" disabled={!digitalReady}>
-            Digital products
+              Digital products
             </TabsTrigger>
             <TabsTrigger value="inventory">Inventory</TabsTrigger>
             <TabsTrigger value="customers">Customers</TabsTrigger>
@@ -268,48 +282,48 @@ function Admin() {
           </TabsList>
         </div>
         <div className="merchant-content">
-        <TabsContent value="dashboard">
-          <AdminDashboard />
-        </TabsContent>
-        <TabsContent value="analytics">
-          <AdminAnalytics />
-        </TabsContent>
-        <TabsContent value="orders">
-          <AdminOrders />
-        </TabsContent>
-        <TabsContent value="products">
-          <AdminProducts />
-        </TabsContent>
-        <TabsContent value="digital">
-          {user && digitalReady && <DigitalAdmin key={user.id} userId={user.id} />}
-        </TabsContent>
-        <TabsContent value="inventory">
-          <AdminInventory />
-        </TabsContent>
-        <TabsContent value="customers">
-          <AdminCustomers />
-        </TabsContent>
-        <TabsContent value="categories">
-          <AdminCategories />
-        </TabsContent>
-        <TabsContent value="reviews">
-          <AdminReviews />
-        </TabsContent>
-        <TabsContent value="coupons">
-          <AdminCoupons />
-        </TabsContent>
-        <TabsContent value="shipping">
-          <AdminShipping />
-        </TabsContent>
-        <TabsContent value="suppliers">
-          <AdminSuppliers />
-        </TabsContent>
-        <TabsContent value="returns">
-          <AdminReturns />
-        </TabsContent>
-        <TabsContent value="chat">
-          <AdminChat />
-        </TabsContent>
+          <TabsContent value="dashboard">
+            <AdminDashboard />
+          </TabsContent>
+          <TabsContent value="analytics">
+            <AdminAnalytics />
+          </TabsContent>
+          <TabsContent value="orders">
+            <AdminOrders />
+          </TabsContent>
+          <TabsContent value="products">
+            <AdminProducts />
+          </TabsContent>
+          <TabsContent value="digital">
+            {user && digitalReady && <DigitalAdmin key={user.id} userId={user.id} />}
+          </TabsContent>
+          <TabsContent value="inventory">
+            <AdminInventory />
+          </TabsContent>
+          <TabsContent value="customers">
+            <AdminCustomers />
+          </TabsContent>
+          <TabsContent value="categories">
+            <AdminCategories />
+          </TabsContent>
+          <TabsContent value="reviews">
+            <AdminReviews />
+          </TabsContent>
+          <TabsContent value="coupons">
+            <AdminCoupons />
+          </TabsContent>
+          <TabsContent value="shipping">
+            <AdminShipping />
+          </TabsContent>
+          <TabsContent value="suppliers">
+            <AdminSuppliers />
+          </TabsContent>
+          <TabsContent value="returns">
+            <AdminReturns />
+          </TabsContent>
+          <TabsContent value="chat">
+            <AdminChat />
+          </TabsContent>
         </div>
       </Tabs>
     </div>

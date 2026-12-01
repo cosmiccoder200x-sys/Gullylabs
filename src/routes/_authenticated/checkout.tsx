@@ -375,7 +375,9 @@ function Checkout() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="premium-eyebrow">Cart / Checkout</p>
       <h1 className="mb-2 mt-2 font-display text-3xl sm:text-4xl">Checkout</h1>
-      <p className="mb-6 text-sm text-muted-foreground">Review delivery, payment and order details before placing your order.</p>
+      <p className="mb-6 text-sm text-muted-foreground">
+        Review delivery, payment and order details before placing your order.
+      </p>
 
       {hasValidationErrors && (
         <div className="mb-6 p-4 rounded-xl bg-destructive/10 text-destructive text-sm">
@@ -384,7 +386,10 @@ function Checkout() {
         </div>
       )}
 
-      <form onSubmit={place} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
+      <form
+        onSubmit={place}
+        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]"
+      >
         <div className="space-y-6">
           {/* Shipping Address */}
           <div className="premium-surface p-4 sm:p-6">
@@ -446,9 +451,7 @@ function Checkout() {
                     <div className="w-full border-t border-border" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-card px-2 text-muted-foreground">
-                      or enter new address
-                    </span>
+                    <span className="bg-card px-2 text-muted-foreground">or enter new address</span>
                   </div>
                 </div>
               </div>

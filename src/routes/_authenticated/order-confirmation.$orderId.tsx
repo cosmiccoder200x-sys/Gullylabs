@@ -224,7 +224,9 @@ function OrderConfirmation() {
       <Button variant="outline" className="print-hidden mt-4 w-full" onClick={() => window.print()}>
         Print / save order summary
       </Button>
-      <p className="mt-2 text-center text-xs text-muted-foreground">Order summary — not a tax invoice.</p>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        Order summary — not a tax invoice.
+      </p>
       {hasTracking && (
         <div className="mt-4 text-center">
           <Link to="/track" className="text-sm text-brand hover:underline">
