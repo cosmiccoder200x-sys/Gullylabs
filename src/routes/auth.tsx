@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,9 +39,25 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function safeRedirect(value?: string) {
+  if (!value?.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
+  try {
+    const url = new URL(value, "https://gullylabs.invalid");
+    return url.origin === "https://gullylabs.invalid" && url.pathname !== "/auth"
+      ? url.pathname + url.search + url.hash
+      : "/";
+  } catch {
+    return "/";
+  }
+}
+
 function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  useEffect(() => {
+    if (user) window.location.replace(safeRedirect(search.redirect));
+  }, [user, search.redirect]);
   const [tab, setTab] = useState<"signin" | "signup" | "phone">(search.mode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -81,7 +98,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      navigate({ to: search.redirect ?? "/" });
+      navigate({ to: safeRedirect(search.redirect) });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Auth failed");
     } finally {
@@ -126,7 +143,7 @@ function AuthPage() {
       });
       if (error) throw error;
       toast.success("Phone verified!");
-      navigate({ to: search.redirect ?? "/" });
+      navigate({ to: safeRedirect(search.redirect) });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "OTP verification failed");
     } finally {

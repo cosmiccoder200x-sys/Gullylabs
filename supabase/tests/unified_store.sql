@@ -68,37 +68,53 @@ END $$;
 RESET ROLE;
 UPDATE public.digital_store_config SET selling_mode='physical';
 SET LOCAL ROLE anon;
-DO $ BEGIN
+DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM public.digital_products WHERE slug='digital-test') THEN RAISE EXCEPTION 'Digital catalogue visible in physical mode'; END IF;
-END $;
+END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
-DO $ BEGIN
+DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files') THEN RAISE EXCEPTION 'Mode switch revoked previous purchase'; END IF;
  BEGIN
    UPDATE public.digital_store_config SET selling_mode='hybrid';
    IF (SELECT selling_mode FROM public.digital_store_config WHERE id) <> 'physical' THEN RAISE EXCEPTION 'Customer changed mode'; END IF;
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $$;
+RESET ROLE;
+INSERT INTO public.user_roles(user_id,role)
+VALUES('d0000000-0000-4000-8000-000000000002','admin') ON CONFLICT DO NOTHING;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
+DO $$ BEGIN
+ UPDATE public.digital_store_config SET selling_mode='hybrid';
+ IF (SELECT selling_mode FROM public.digital_store_config WHERE id)<>'hybrid' THEN RAISE EXCEPTION 'Admin mode update failed'; END IF;
+ BEGIN
+   UPDATE public.digital_store_config SET mode='live';
+   RAISE EXCEPTION 'Browser can change payment mode';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ UPDATE public.digital_store_config SET selling_mode='physical';
+END $$;
 RESET ROLE;
 SET LOCAL ROLE service_role;
-DO $ BEGIN
+DO $$ BEGIN
+ PERFORM public.digital_settle_order('order_digitaltest','pay_digitaltest',29900,'INR','captured','test');
  BEGIN
    PERFORM public.digital_begin_order('d0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-000000000003','test');
    RAISE EXCEPTION 'Physical mode allowed digital checkout';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'Digital sales disabled' THEN RAISE; END IF; END;
-END $;
+END $$;
 RESET ROLE;
 UPDATE public.digital_store_config SET selling_mode='digital';
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
    INSERT INTO public.orders(user_id,subtotal,shipping,discount_amount,total,currency,shipping_address,payment_method,payment_status,fulfillment_status,status)
    VALUES('d0000000-0000-4000-8000-000000000001',100,0,0,100,'INR','{}','cod','pending','pending','pending');
    RAISE EXCEPTION 'Digital mode allowed physical order';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'Physical sales disabled' THEN RAISE; END IF; END;
-END $;
+END $$;
 UPDATE public.digital_store_config SET mode='live';
 SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files') THEN RAISE EXCEPTION 'Test purchase grants live access'; END IF;
 END $$;

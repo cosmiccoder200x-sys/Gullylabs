@@ -3,3 +3,7 @@ project_id = "lenkazymvpjceddrzovc"
 # Razorpay webhooks authenticate using the raw-body HMAC, not a Supabase JWT.
 [functions.razorpay-webhook]
 verify_jwt = false
+
+# Checkout handlers validate the signed-in user internally.
+[functions.digital-checkout]
+verify_jwt = false

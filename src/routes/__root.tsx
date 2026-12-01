@@ -138,18 +138,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Gullylabs — Trending Home Appliances Under ₹999" },
+      { title: "Gullylabs — Shop physical and digital products" },
       {
         name: "description",
         content:
-          "India's destination for premium home appliance gadgets under ₹1000 — mini coolers, kitchen tech, smart lighting & more. Free shipping. Cash on Delivery.",
+          "Explore available physical products and digital resources.",
       },
       { name: "author", content: "Gullylabs" },
-      { property: "og:title", content: "Gullylabs — Smart Living Under ₹999" },
+      { property: "og:title", content: "Gullylabs" },
       {
         property: "og:description",
         content:
-          "Premium gadgets for the modern Indian home. Quality tested, value guaranteed, delivered in 48 hours.",
+          "Shop the available product catalogue.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -194,8 +194,11 @@ function RootComponent() {
     try {
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-        router.invalidate();
-        queryClient.invalidateQueries();
+        window.setTimeout(() => {
+          if (event === "SIGNED_OUT") queryClient.clear();
+          void router.invalidate();
+          void queryClient.invalidateQueries();
+        }, 0);
       });
       return () => {
         sub?.subscription?.unsubscribe();
