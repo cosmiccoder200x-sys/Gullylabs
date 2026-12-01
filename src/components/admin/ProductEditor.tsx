@@ -68,13 +68,7 @@ function money(value: string, label: string) {
   return amount;
 }
 
-export function ProductEditor({
-  product,
-  onClose,
-}: {
-  product?: Product;
-  onClose: () => void;
-}) {
+export function ProductEditor({ product, onClose }: { product?: Product; onClose: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
@@ -112,7 +106,8 @@ export function ProductEditor({
 
   const save = useMutation({
     mutationFn: async () => {
-      if (!name.trim() || !slugify(slug)) throw new Error("Product name and URL slug are required.");
+      if (!name.trim() || !slugify(slug))
+        throw new Error("Product name and URL slug are required.");
       const sellingPrice = money(price, "Selling price");
       const listPrice = mrp.trim() ? money(mrp, "MRP") : null;
       if (sellingPrice <= 0) throw new Error("Selling price must be greater than zero.");
@@ -120,7 +115,12 @@ export function ProductEditor({
         throw new Error("MRP cannot be lower than the selling price.");
       }
       const quantity = Number(stock);
-      if (!stock.trim() || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 2147483647) {
+      if (
+        !stock.trim() ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 0 ||
+        quantity > 2147483647
+      ) {
         throw new Error("Enter a valid whole-number stock quantity.");
       }
       if (published && (!category || !images.length || !description.trim())) {
@@ -216,7 +216,9 @@ export function ProductEditor({
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-display text-xl uppercase">{product ? "Edit product" : "Add product"}</h3>
+        <h3 className="font-display text-xl uppercase">
+          {product ? "Edit product" : "Add product"}
+        </h3>
         <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
           Cancel
         </Button>

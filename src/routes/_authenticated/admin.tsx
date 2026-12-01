@@ -844,7 +844,9 @@ function AdminOrderCard({
 }
 
 function AdminProducts() {
-  const [editing, setEditing] = useState<Database["public"]["Tables"]["products"]["Row"] | "new" | null>(null);
+  const [editing, setEditing] = useState<
+    Database["public"]["Tables"]["products"]["Row"] | "new" | null
+  >(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [stockFilter, setStockFilter] = useState("all");
@@ -862,7 +864,11 @@ function AdminProducts() {
     },
   });
 
-  const { data: products, isPending, isError } = useQuery({
+  const {
+    data: products,
+    isPending,
+    isError,
+  } = useQuery({
     queryKey: ["admin-products"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -943,7 +949,9 @@ function AdminProducts() {
         />
       )}
       {isPending && <p className="text-sm text-muted-foreground">Loading products…</p>}
-      {isError && <p className="text-sm text-destructive">Could not load products. Refresh to retry.</p>}
+      {isError && (
+        <p className="text-sm text-destructive">Could not load products. Refresh to retry.</p>
+      )}
       {lowStock.length > 0 && (
         <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
           <p className="text-sm font-bold text-amber-800">
