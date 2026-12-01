@@ -141,15 +141,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Gullylabs — Shop physical and digital products" },
       {
         name: "description",
-        content:
-          "Explore available physical products and digital resources.",
+        content: "Explore available physical products and digital resources.",
       },
       { name: "author", content: "Gullylabs" },
       { property: "og:title", content: "Gullylabs" },
       {
         property: "og:description",
-        content:
-          "Shop the available product catalogue.",
+        content: "Shop the available product catalogue.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
