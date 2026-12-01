@@ -33,27 +33,10 @@ type CheckoutResult = {
   razorpay_order_id?: string;
   error?: string;
 };
-type RazorpayOptions = {
-  key: string;
-  amount: number;
-  currency: string;
-  order_id: string;
-  name: string;
-  description: string;
-  handler: (response: PaymentResponse) => void;
-  modal: { ondismiss: () => void };
-};
-type RazorpayInstance = {
-  open: () => void;
-  on: (event: string, handler: () => void) => void;
-};
-type RazorpayWindow = Window & {
-  Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
-};
 let loading: Promise<void> | undefined;
 
 function loadRazorpay() {
-  if ((window as RazorpayWindow).Razorpay) return Promise.resolve();
+  if (window.Razorpay) return Promise.resolve();
   if (!loading) {
     loading = new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
@@ -110,7 +93,7 @@ export async function purchase(
     throw new Error("Incomplete payment response");
   }
   await loadRazorpay();
-  const Constructor = (window as RazorpayWindow).Razorpay;
+  const Constructor = window.Razorpay;
   if (!Constructor) throw new Error("Payment service unavailable");
   let finished = false;
   const finish = (message: string) => {
@@ -133,6 +116,8 @@ export async function purchase(
         finish("Payment is not yet confirmed. Check your library before retrying.");
       }
     },
+    prefill: {},
+    theme: { color: "#0891b2" },
     modal: { ondismiss: () => finish("Checkout closed. You can retry from your library.") },
   });
   // Keep the modal usable for payment retries; dismissal returns to the library.

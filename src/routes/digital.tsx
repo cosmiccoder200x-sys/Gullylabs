@@ -84,7 +84,10 @@ function DigitalDetail({ slug }: { slug: string }) {
             </Button>
           ) : (
             <Button asChild>
-              <Link to="/auth" search={{ redirect: "/digital?product=" + encodeURIComponent(slug) }}>
+              <Link
+                to="/auth"
+                search={{ redirect: "/digital?product=" + encodeURIComponent(slug) }}
+              >
                 Sign in to buy
               </Link>
             </Button>

@@ -313,9 +313,7 @@ function Account() {
         </TabsList>
 
         {/* Orders Tab */}
-        <TabsContent value="downloads">
-          {user && <DigitalLibrary key={user.id} />}
-        </TabsContent>
+        <TabsContent value="downloads">{user && <DigitalLibrary key={user.id} />}</TabsContent>
         <TabsContent value="orders" className="mt-6 space-y-4">
           {(orders ?? []).length === 0 && (
             <EmptyState

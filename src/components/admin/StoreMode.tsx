@@ -21,7 +21,8 @@ export function StoreMode() {
         .eq("id", true)
         .select("selling_mode")
         .single();
-      if (error || data?.selling_mode !== value) throw new Error(error?.message || "Mode not saved");
+      if (error || data?.selling_mode !== value)
+        throw new Error(error?.message || "Mode not saved");
       await qc.invalidateQueries();
       setSelected(null);
       toast.success("Store mode updated");

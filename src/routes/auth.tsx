@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,10 +53,6 @@ function safeRedirect(value?: string) {
 function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  useEffect(() => {
-    if (user) window.location.replace(safeRedirect(search.redirect));
-  }, [user, search.redirect]);
   const [tab, setTab] = useState<"signin" | "signup" | "phone">(search.mode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -227,14 +227,17 @@ function ModeLayout() {
     );
   }
   const digitalOnly = mode.data === "digital";
-  const physicalRoute = ["/", "/products", "/cart", "/checkout", "/shipping"].includes(path) ||
+  const physicalRoute =
+    ["/", "/products", "/cart", "/checkout", "/shipping"].includes(path) ||
     path.startsWith("/products/");
   return (
     <div className="flex min-h-screen flex-col bg-background">
       {digitalOnly ? (
         <header className="border-b">
           <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-5 py-4">
-            <Link to="/" className="mr-auto font-display text-xl font-bold">Gullylabs Digital</Link>
+            <Link to="/" className="mr-auto font-display text-xl font-bold">
+              Gullylabs Digital
+            </Link>
             <Link to="/digital">Explore</Link>
             <Link to="/account">Account & downloads</Link>
             <Link to="/admin">Admin</Link>
@@ -248,14 +251,14 @@ function ModeLayout() {
         <div className="border-b px-5 py-2 text-center text-sm">
           <Link to="/products">Physical shop</Link>
           {" · "}
-          <Link to="/digital" className="font-medium text-brand">Digital shop</Link>
+          <Link to="/digital" className="font-medium text-brand">
+            Digital shop
+          </Link>
           {" · "}
           <Link to="/account">My account</Link>
         </div>
       )}
-      <main className="flex-1">
-        {digitalOnly && physicalRoute ? <Marketplace /> : <Outlet />}
-      </main>
+      <main className="flex-1">{digitalOnly && physicalRoute ? <Marketplace /> : <Outlet />}</main>
       {digitalOnly ? (
         <footer className="border-t p-6 text-center text-sm text-muted-foreground">
           <Link to="/contact">Support</Link>
