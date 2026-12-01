@@ -354,7 +354,9 @@ DECLARE
     v_shipping NUMERIC(10,2) := 0;
     v_discount NUMERIC(10,2) := 0;
     v_total NUMERIC(10,2);
-    v_item RECORD;
+    v_item JSONB;
+    v_product_id UUID;
+    v_available_stock INT;
     v_product RECORD;
     v_variant RECORD;
     v_variant_id UUID;
@@ -369,12 +371,13 @@ BEGIN
     FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
         v_variant_id := (v_item->>'variant_id')::uuid;
         v_quantity := (v_item->>'quantity')::int;
+        IF v_quantity IS NULL OR v_quantity <= 0 THEN RAISE EXCEPTION 'Invalid quantity'; END IF;
 
         IF v_variant_id IS NOT NULL THEN
             -- Variant-based item
             SELECT pv.price, pv.mrp, pv.stock, pv.product_id, p.name, p.image_url,
                    COALESCE(pv.option1_value, '') || COALESCE(' - ' || pv.option2_value, '')
-            INTO v_unit_price, v_mrp, v_quantity, v_product_id, v_product_name, v_product_image, v_variant_label
+            INTO v_unit_price, v_mrp, v_available_stock, v_product_id, v_product_name, v_product_image, v_variant_label
             FROM public.product_variants pv
             JOIN public.products p ON p.id = pv.product_id
             WHERE pv.id = v_variant_id AND pv.is_active = true AND p.is_active = true
@@ -384,13 +387,13 @@ BEGIN
                 RAISE EXCEPTION 'Variant not found or inactive: %', v_variant_id;
             END IF;
 
-            IF v_quantity > (SELECT stock FROM public.product_variants WHERE id = v_variant_id) THEN
+            IF v_quantity > v_available_stock THEN
                 RAISE EXCEPTION 'Insufficient stock for variant %', v_variant_id;
             END IF;
         ELSE
             -- Product-based item (no variant)
             SELECT p.price, p.mrp, p.stock, p.id, p.name, p.image_url
-            INTO v_unit_price, v_mrp, v_quantity, v_product_id, v_product_name, v_product_image
+            INTO v_unit_price, v_mrp, v_available_stock, v_product_id, v_product_name, v_product_image
             FROM public.products p
             WHERE p.id = (v_item->>'product_id')::uuid AND p.is_active = true
             FOR UPDATE OF p;
@@ -399,7 +402,7 @@ BEGIN
                 RAISE EXCEPTION 'Product not found or inactive: %', (v_item->>'product_id');
             END IF;
 
-            IF v_quantity > (SELECT stock FROM public.products WHERE id = (v_item->>'product_id')::uuid) THEN
+            IF v_quantity > v_available_stock THEN
                 RAISE EXCEPTION 'Insufficient stock for product %', (v_item->>'product_id');
             END IF;
             v_variant_label := NULL;
