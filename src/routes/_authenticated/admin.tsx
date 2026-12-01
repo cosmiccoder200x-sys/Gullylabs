@@ -76,14 +76,14 @@ function AdminReturns() {
         ))}
       </div>
       {(returns ?? []).length === 0 ? (
-        <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-border">
+        <div className="rounded-3xl bg-card p-8 text-center ring-1 ring-border">
           <Package className="mx-auto size-10 text-muted-foreground mb-3" />
           <p className="text-sm text-muted-foreground">No return requests found.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {(returns ?? []).map((r) => (
-            <div key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-border">
+            <div key={r.id} className="rounded-2xl bg-card p-4 ring-1 ring-border">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium capitalize">
@@ -170,7 +170,7 @@ function AdminChat() {
 
   return (
     <div className="mt-6 space-y-4">
-      <div className="rounded-3xl bg-white p-4 ring-1 ring-border">
+      <div className="rounded-3xl bg-card p-4 ring-1 ring-border">
         <h3 className="font-bold text-sm mb-3">Recent Messages</h3>
         {(messages ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">No messages yet.</p>
@@ -212,6 +212,7 @@ function Admin() {
   const { data: isAdmin, isLoading } = useIsAdmin(user);
   const mode = useSellingMode();
   const digitalReady = !mode.isError && !!mode.data;
+  const [section, setSection] = useState("dashboard");
 
   if (isLoading) return <div className="p-12 text-center">Checking access…</div>;
   if (!isAdmin) {
@@ -224,28 +225,49 @@ function Admin() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-12">
-      <h1 className="mb-8 font-display text-4xl uppercase">Merchant Hub</h1>
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
+      <p className="premium-eyebrow">Merchant workspace</p>
+      <h1 className="mb-6 mt-2 font-display text-3xl sm:text-4xl">Merchant Hub</h1>
       <StoreMode />
-      <Tabs defaultValue="dashboard">
-        <TabsList className="flex flex-wrap">
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="orders">Orders</TabsTrigger>
-          <TabsTrigger value="products">Physical products</TabsTrigger>
-          <TabsTrigger value="digital" disabled={!digitalReady}>
+      <Tabs value={section} onValueChange={setSection} orientation="vertical" className="merchant-tabs grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <label htmlFor="merchant-section" className="mb-2 block text-sm font-medium lg:hidden">Merchant section</label>
+          <select id="merchant-section" value={section} onChange={(e) => setSection(e.target.value)} className="w-full rounded-xl border bg-card p-3 lg:hidden">
+            <option value="dashboard">Dashboard</option>
+            <option value="analytics">Analytics</option>
+            <option value="orders">Orders</option>
+            <option value="products">Physical products</option>
+            <option value="digital" disabled={!digitalReady}>Digital products</option>
+            <option value="inventory">Inventory</option>
+            <option value="customers">Customers</option>
+            <option value="categories">Categories</option>
+            <option value="reviews">Reviews</option>
+            <option value="coupons">Coupons</option>
+            <option value="shipping">Shipping</option>
+            <option value="suppliers">Suppliers</option>
+            <option value="returns">Returns</option>
+            <option value="chat">Chat</option>
+          </select>
+          <TabsList className="premium-surface hidden h-auto w-full flex-col items-stretch justify-start gap-1 p-2 lg:sticky lg:top-32 lg:flex">
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="orders">Orders</TabsTrigger>
+            <TabsTrigger value="products">Physical products</TabsTrigger>
+            <TabsTrigger value="digital" disabled={!digitalReady}>
             Digital products
-          </TabsTrigger>
-          <TabsTrigger value="inventory">Inventory</TabsTrigger>
-          <TabsTrigger value="customers">Customers</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="reviews">Reviews</TabsTrigger>
-          <TabsTrigger value="coupons">Coupons</TabsTrigger>
-          <TabsTrigger value="shipping">Shipping</TabsTrigger>
-          <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
-          <TabsTrigger value="returns">Returns</TabsTrigger>
-          <TabsTrigger value="chat">Chat</TabsTrigger>
-        </TabsList>
+            </TabsTrigger>
+            <TabsTrigger value="inventory">Inventory</TabsTrigger>
+            <TabsTrigger value="customers">Customers</TabsTrigger>
+            <TabsTrigger value="categories">Categories</TabsTrigger>
+            <TabsTrigger value="reviews">Reviews</TabsTrigger>
+            <TabsTrigger value="coupons">Coupons</TabsTrigger>
+            <TabsTrigger value="shipping">Shipping</TabsTrigger>
+            <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
+            <TabsTrigger value="returns">Returns</TabsTrigger>
+            <TabsTrigger value="chat">Chat</TabsTrigger>
+          </TabsList>
+        </div>
+        <div className="merchant-content">
         <TabsContent value="dashboard">
           <AdminDashboard />
         </TabsContent>
@@ -288,6 +310,7 @@ function Admin() {
         <TabsContent value="chat">
           <AdminChat />
         </TabsContent>
+        </div>
       </Tabs>
     </div>
   );
@@ -584,7 +607,7 @@ function AdminOrderCard({
   });
 
   return (
-    <div className="rounded-3xl bg-white p-4 ring-1 ring-border">
+    <div className="rounded-3xl bg-card p-4 ring-1 ring-border">
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="checkbox"
@@ -1040,11 +1063,11 @@ function AdminProducts() {
       </div>
 
       {!isPending && !isError && filtered.length === 0 ? (
-        <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-border">
+        <div className="rounded-3xl bg-card p-8 text-center ring-1 ring-border">
           <p className="text-sm text-muted-foreground">No products match filters.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-3xl bg-white ring-1 ring-border">
+        <div className="overflow-x-auto rounded-3xl bg-card ring-1 ring-border">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase tracking-widest text-muted-foreground">
               <tr>
@@ -1221,7 +1244,7 @@ function AdminCategories() {
       </Button>
 
       {editing && (
-        <div className="space-y-4 rounded-3xl bg-white p-6 ring-1 ring-border">
+        <div className="space-y-4 rounded-3xl bg-card p-6 ring-1 ring-border">
           <h3 className="font-display text-xl uppercase">
             {editing === "new" ? "Add Category" : "Edit Category"}
           </h3>
@@ -1303,7 +1326,7 @@ function AdminCategories() {
         </div>
       )}
 
-      <div className="rounded-3xl bg-white ring-1 ring-border">
+      <div className="rounded-3xl bg-card ring-1 ring-border">
         {(categories ?? []).length === 0 && (
           <p className="p-6 text-sm text-muted-foreground">No categories yet.</p>
         )}
@@ -1459,7 +1482,7 @@ function AdminReviews() {
       {(reviews ?? []).map((r) => (
         <div
           key={r.id}
-          className={`rounded-2xl bg-white p-4 ring-1 ring-border ${!r.is_visible ? "opacity-60" : ""}`}
+          className={`rounded-2xl bg-card p-4 ring-1 ring-border ${!r.is_visible ? "opacity-60" : ""}`}
         >
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-bold">{r.products?.name ?? r.product_id.slice(0, 8)}</span>
@@ -1663,7 +1686,7 @@ function AdminCoupons() {
         </Button>
       </div>
       {editing && (
-        <div className="space-y-3 rounded-3xl bg-white p-6 ring-1 ring-border">
+        <div className="space-y-3 rounded-3xl bg-card p-6 ring-1 ring-border">
           <h3 className="font-display text-xl uppercase">
             {editing === "new" ? "Add Coupon" : "Edit Coupon"}
           </h3>
@@ -1776,7 +1799,7 @@ function AdminCoupons() {
           </div>
         </div>
       )}
-      <div className="rounded-3xl bg-white ring-1 ring-border">
+      <div className="rounded-3xl bg-card ring-1 ring-border">
         {(coupons ?? []).length === 0 && (
           <p className="p-6 text-sm text-muted-foreground">No coupons.</p>
         )}
@@ -1901,7 +1924,7 @@ function AdminShipping() {
   });
   if (isPending) return <p className="mt-6 text-sm text-muted-foreground">Loading…</p>;
   return (
-    <div className="mt-6 max-w-lg space-y-4 rounded-3xl bg-white p-6 ring-1 ring-border">
+    <div className="mt-6 max-w-lg space-y-4 rounded-3xl bg-card p-6 ring-1 ring-border">
       <h3 className="font-display text-xl uppercase">Shipping Config</h3>
       <div>
         <Label>Base shipping charge ₹</Label>
@@ -1956,7 +1979,7 @@ function AdminSuppliers() {
   });
 
   return (
-    <div className="mt-6 rounded-3xl bg-white ring-1 ring-border">
+    <div className="mt-6 rounded-3xl bg-card ring-1 ring-border">
       {(suppliers ?? []).map((s) => (
         <div
           key={s.id}

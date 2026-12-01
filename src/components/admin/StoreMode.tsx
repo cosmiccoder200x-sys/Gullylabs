@@ -14,6 +14,7 @@ export function StoreMode() {
   const ready = !mode.isError && !!mode.data;
   const save = async () => {
     if (!value || busy || !ready) return;
+    if (!window.confirm("Switch the storefront to " + value + " mode? Existing orders and downloads are preserved.")) return;
     setBusy(true);
     try {
       const { data, error } = await supabase
@@ -34,10 +35,10 @@ export function StoreMode() {
     }
   };
   return (
-    <section className="mb-6 space-y-4 rounded-2xl border bg-card p-5">
+    <section className="premium-surface mb-6 space-y-4 p-5">
       <h2 className="font-display text-xl font-semibold">Store selling mode</h2>
       <p className="text-sm text-muted-foreground">
-        Change new sales without deleting products, cancelling orders or revoking prior downloads.
+        Choose the active catalogue. Existing orders and prior downloads are preserved.
       </p>
       {mode.isError && (
         <p className="text-destructive">
@@ -46,7 +47,7 @@ export function StoreMode() {
       )}
       <div className="grid gap-3 sm:grid-cols-3">
         {(["digital", "physical", "hybrid"] as const).map((option) => (
-          <label key={option} className="flex items-start gap-2 rounded-xl border p-3">
+          <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-4 ${value === option ? "border-brand bg-brand-soft" : "bg-card"}`}>
             <input
               type="radio"
               name="selling-mode"
