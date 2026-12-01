@@ -70,7 +70,7 @@ function AuthPage() {
     setBusy(true);
     try {
       if (tab === "signup") {
-        const parsed = signupSchema.safeParse({ name, email, password, phone });
+        const parsed = signupSchema.safeParse({ name, email, password, phone: phone || undefined });
         if (!parsed.success) throw new Error(parsed.error.issues[0].message);
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -160,7 +160,7 @@ function AuthPage() {
 
   return (
     <div className="mx-auto max-w-md px-6 py-16">
-      <div className="rounded-3xl bg-white p-8 ring-1 ring-brand/5">
+      <div className="premium-surface p-6 sm:p-8">
         <h1 className="mb-2 font-display text-3xl uppercase">Welcome</h1>
         <p className="mb-6 text-sm text-muted-foreground">
           Sign in to shop, track orders & save favourites
@@ -185,10 +185,11 @@ function AuthPage() {
             <TabsTrigger value="phone">Phone</TabsTrigger>
           </TabsList>
 
-          <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <form onSubmit={onSubmit} className="mt-6 space-y-4" hidden={tab === "phone"}>
             <TabsContent value="signup" className="m-0">
-              <Label>Full Name</Label>
+              <Label htmlFor="auth-name">Full Name</Label>
               <Input
+                id="auth-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required={tab === "signup"}
@@ -196,8 +197,9 @@ function AuthPage() {
               />
             </TabsContent>
             <div>
-              <Label>Email</Label>
+              <Label htmlFor="auth-email">Email</Label>
               <Input
+                id="auth-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -206,9 +208,11 @@ function AuthPage() {
               />
             </div>
             <div>
-              <Label>Password</Label>
+              <Label htmlFor="auth-password">Password</Label>
               <div className="relative">
                 <Input
+                  id="auth-password"
+                  autoComplete={tab === "signup" ? "new-password" : "current-password"}
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -238,12 +242,13 @@ function AuthPage() {
           <TabsContent value="phone" className="m-0">
             {!otpSent ? (
               <div className="mt-6 space-y-4">
-                <Label>Phone Number (India)</Label>
+                <Label htmlFor="auth-phone">Phone Number (India)</Label>
                 <div className="flex gap-2">
                   <span className="flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-sm text-muted-foreground">
                     +91
                   </span>
                   <Input
+                    id="auth-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}

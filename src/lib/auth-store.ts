@@ -32,12 +32,13 @@ export function useIsAdmin(user: User | null | undefined) {
     enabled: !!user,
     queryFn: async () => {
       if (!user) return false;
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", user.id)
         .eq("role", "admin")
         .maybeSingle();
+      if (error) throw error;
       return !!data;
     },
   });
