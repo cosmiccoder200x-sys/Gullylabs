@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import type { SellingMode } from "./store-availability";
 
 export const categories = ["Templates", "Learning", "Productivity", "Prompt packs", "Other"];
 export type DigitalProduct = Tables<"digital_products">;
@@ -138,7 +139,7 @@ export async function downloadPurchase(order: DigitalOrder) {
   link.remove();
 }
 
-export type SellingMode = "physical" | "digital" | "hybrid";
+export type { SellingMode } from "./store-availability";
 
 export function useSellingMode() {
   return useQuery({
