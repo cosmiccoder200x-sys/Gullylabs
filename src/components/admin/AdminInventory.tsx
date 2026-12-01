@@ -241,7 +241,7 @@ export function AdminInventory() {
             </thead>
             <tbody>
               {filteredVariants.map((v) => {
-                const prodName = (v.products as any)?.name ?? v.product_id.slice(0, 6);
+                const prodName = v.products?.name ?? v.product_id.slice(0, 6);
                 const label = `${prodName} ${[v.option1_value, v.option2_value].filter(Boolean).join(" / ")}`;
                 const status =
                   v.stock === 0 ? "Out" : v.stock <= effectiveThreshold ? "Low" : "In Stock";

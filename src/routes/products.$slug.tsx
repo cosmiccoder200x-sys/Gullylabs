@@ -18,6 +18,7 @@ import { ProductFAQ } from "@/components/product/ProductFAQ";
 import { SocialShare } from "@/components/product/SocialShare";
 import { RefreshCw } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import type { Json } from "@/integrations/supabase/types";
 export const Route = createFileRoute("/products/$slug")({
   component: ProductPage,
   loader: async ({ params }) => {
@@ -32,12 +33,10 @@ export const Route = createFileRoute("/products/$slug")({
     return data;
   },
   head: ({ loaderData, params }) => {
-    const name = (loaderData as any)?.name ?? params.slug.replace(/-/g, " ");
+    const name = loaderData?.name ?? params.slug.replace(/-/g, " ");
     const desc =
-      (loaderData as any)?.short_description ??
-      (loaderData as any)?.description ??
-      "Shop this product at Gullylabs.";
-    const img = (loaderData as any)?.image_url ?? "";
+      loaderData?.short_description ?? loaderData?.description ?? "Shop this product at Gullylabs.";
+    const img = loaderData?.image_url ?? "";
     const title = `${name} | ${siteConfig.name}`;
     return {
       meta: [
@@ -59,6 +58,18 @@ export const Route = createFileRoute("/products/$slug")({
 });
 
 type ProductImage = { url: string; alt?: string };
+type ProductVideo = { url: string; title?: string };
+type ProductMedia = ProductImage & ProductVideo;
+
+function isProductMedia(value: Json): value is Record<string, Json | undefined> & ProductMedia {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  return (
+    typeof value.url === "string" &&
+    (value.alt === undefined || typeof value.alt === "string") &&
+    (value.title === undefined || typeof value.title === "string")
+  );
+}
+
 type ProductVariant = {
   id: string;
   price: number | null;
@@ -166,23 +177,25 @@ function ProductPage() {
   const displayStock = selectedVariant?.stock ?? product.stock;
   const off = discountPct(displayPrice, displayMrp);
 
+  const productImages = Array.isArray(product.images) ? product.images.filter(isProductMedia) : [];
+  const videos = Array.isArray(product.videos_json)
+    ? product.videos_json.filter(isProductMedia)
+    : [];
   const images: ProductImage[] =
-    (Array.isArray(product.images) && product.images.length > 0
-      ? (product.images as any[])
-      : null) ||
-    (selectedVariant?.image_url ? [{ url: selectedVariant.image_url, alt: product.name }] : null) ||
-    (product.image_url ? [{ url: product.image_url, alt: product.name }] : []);
+    productImages.length > 0
+      ? productImages
+      : selectedVariant?.image_url
+        ? [{ url: selectedVariant.image_url, alt: product.name }]
+        : product.image_url
+          ? [{ url: product.image_url, alt: product.name }]
+          : [];
 
   const specs = (product.specs ?? {}) as Record<string, string>;
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12">
       <div className="grid gap-8 lg:grid-cols-2">
-        <ProductImageGallery
-          images={images}
-          videos={(product as any).videos_json ?? []}
-          productName={product.name}
-        />
+        <ProductImageGallery images={images} videos={videos} productName={product.name} />
 
         <div className="space-y-5">
           <div className="flex items-center justify-between">
@@ -385,7 +398,7 @@ function ProductPage() {
                 name: product.name,
                 description: product.short_description || product.description || undefined,
                 image: product.image_url ? [product.image_url] : undefined,
-                sku: (product as any).sku || undefined,
+                sku: product.sku || undefined,
                 offers: {
                   "@type": "Offer",
                   price: String(displayPrice),

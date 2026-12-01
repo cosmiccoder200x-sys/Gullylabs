@@ -6,7 +6,13 @@ import { useAuth } from "@/lib/auth-store";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { formatINR } from "@/lib/format";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
@@ -37,7 +43,8 @@ function MyReturns() {
     },
   });
 
-  const filtered = statusFilter === "all" ? returns : returns?.filter((r: any) => r.status === statusFilter);
+  const filtered =
+    statusFilter === "all" ? returns : returns?.filter((r) => r.status === statusFilter);
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -54,7 +61,13 @@ function MyReturns() {
 
       <div className="flex flex-wrap gap-2 mb-6">
         {["all", "pending", "approved", "rejected", "processed"].map((s) => (
-          <Button key={s} size="sm" variant={statusFilter === s ? "default" : "outline"} onClick={() => setStatusFilter(s)} className="rounded-full capitalize">
+          <Button
+            key={s}
+            size="sm"
+            variant={statusFilter === s ? "default" : "outline"}
+            onClick={() => setStatusFilter(s)}
+            className="rounded-full capitalize"
+          >
             {s}
           </Button>
         ))}
@@ -68,7 +81,7 @@ function MyReturns() {
       )}
 
       <div className="space-y-4">
-        {(filtered ?? []).map((r: any) => (
+        {(filtered ?? []).map((r) => (
           <div key={r.id} className="rounded-3xl bg-white p-6 ring-1 ring-border">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
@@ -77,11 +90,15 @@ function MyReturns() {
                   {new Date(r.created_at).toLocaleDateString()} · {r.return_type.toUpperCase()}
                 </p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
-                r.status === "approved" ? "bg-success/10 text-success" :
-                r.status === "rejected" ? "bg-destructive/10 text-destructive" :
-                "bg-amber-100 text-amber-700"
-              }`}>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                  r.status === "approved"
+                    ? "bg-success/10 text-success"
+                    : r.status === "rejected"
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-amber-100 text-amber-700"
+                }`}
+              >
                 {r.status}
               </span>
             </div>
@@ -103,10 +120,18 @@ function MyReturns() {
             <div className="mt-4 flex gap-2">
               {r.status === "pending" && (
                 <>
-                  <Button size="sm" variant="outline" onClick={() => updateStatus.mutate({ id: r.id, status: "approved" })}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => updateStatus.mutate({ id: r.id, status: "approved" })}
+                  >
                     <CheckCircle className="mr-1 size-3" /> Approve
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => updateStatus.mutate({ id: r.id, status: "rejected" })}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => updateStatus.mutate({ id: r.id, status: "rejected" })}
+                  >
                     <XCircle className="mr-1 size-3" /> Reject
                   </Button>
                 </>

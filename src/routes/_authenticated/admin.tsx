@@ -23,6 +23,7 @@ import { AdminAnalytics } from "@/components/admin/AdminAnalytics";
 import { AdminInventory } from "@/components/admin/AdminInventory";
 import { AdminCustomers } from "@/components/admin/AdminCustomers";
 import { Package, MessageCircle, CheckCircle, XCircle, Clock } from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
 
 // ... existing imports ...
 
@@ -33,7 +34,10 @@ function AdminReturns() {
   const { data: returns } = useQuery({
     queryKey: ["admin-returns", statusFilter],
     queryFn: async () => {
-      let q = supabase.from("return_requests").select("*").order("created_at", { ascending: false });
+      let q = supabase
+        .from("return_requests")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (statusFilter !== "all") q = q.eq("status", statusFilter);
       const { data } = await q.limit(100);
       return data ?? [];
@@ -56,7 +60,13 @@ function AdminReturns() {
     <div className="mt-6 space-y-4">
       <div className="flex flex-wrap gap-2">
         {["all", "pending", "approved", "rejected", "processed"].map((s) => (
-          <Button key={s} size="sm" variant={statusFilter === s ? "default" : "outline"} onClick={() => setStatusFilter(s)} className="rounded-full capitalize">
+          <Button
+            key={s}
+            size="sm"
+            variant={statusFilter === s ? "default" : "outline"}
+            onClick={() => setStatusFilter(s)}
+            className="rounded-full capitalize"
+          >
             {s}
           </Button>
         ))}
@@ -68,25 +78,41 @@ function AdminReturns() {
         </div>
       ) : (
         <div className="space-y-3">
-          {(returns ?? []).map((r: any) => (
+          {(returns ?? []).map((r) => (
             <div key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-border">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium capitalize">{r.return_type} · {r.reason}</p>
-                  <p className="text-xs text-muted-foreground">{r.order_id?.slice(0, 8)} · {new Date(r.created_at).toLocaleDateString()}</p>
+                  <p className="font-medium capitalize">
+                    {r.return_type} · {r.reason}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {r.order_id?.slice(0, 8)} · {new Date(r.created_at).toLocaleDateString()}
+                  </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
-                  r.status === "approved" ? "bg-success/10 text-success" :
-                  r.status === "rejected" ? "bg-destructive/10 text-destructive" :
-                  "bg-amber-100 text-amber-700"
-                }`}>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                    r.status === "approved"
+                      ? "bg-success/10 text-success"
+                      : r.status === "rejected"
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-amber-100 text-amber-700"
+                  }`}
+                >
                   {r.status}
                 </span>
               </div>
               {r.status === "pending" && (
                 <div className="mt-3 flex gap-2">
-                  <Button size="sm" onClick={() => update.mutate({ id: r.id, status: "approved" })}>Approve</Button>
-                  <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: r.id, status: "rejected" })}>Reject</Button>
+                  <Button size="sm" onClick={() => update.mutate({ id: r.id, status: "approved" })}>
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => update.mutate({ id: r.id, status: "rejected" })}
+                  >
+                    Reject
+                  </Button>
                 </div>
               )}
             </div>
@@ -102,7 +128,11 @@ function AdminChat() {
   const { data: messages } = useQuery({
     queryKey: ["admin-chat"],
     queryFn: async () => {
-      const { data } = await supabase.from("chat_messages").select("*").order("created_at", { ascending: false }).limit(100);
+      const { data } = await supabase
+        .from("chat_messages")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
       return data ?? [];
     },
   });
@@ -110,7 +140,11 @@ function AdminChat() {
   const { data: products } = useQuery({
     queryKey: ["admin-products-list"],
     queryFn: async () => {
-      const { data } = await supabase.from("products").select("id, name").eq("is_active", true).limit(50);
+      const { data } = await supabase
+        .from("products")
+        .select("id, name")
+        .eq("is_active", true)
+        .limit(50);
       return data ?? [];
     },
   });
@@ -138,13 +172,18 @@ function AdminChat() {
           <p className="text-sm text-muted-foreground">No messages yet.</p>
         ) : (
           <div className="space-y-2 max-h-96 overflow-y-auto">
-            {(messages ?? []).map((m: any) => (
-              <div key={m.id} className={`rounded-xl p-3 text-sm ${
-                m.sender_type === "customer" ? "bg-brand-soft/30" : "bg-muted/30"
-              }`}>
+            {(messages ?? []).map((m) => (
+              <div
+                key={m.id}
+                className={`rounded-xl p-3 text-sm ${
+                  m.sender_type === "customer" ? "bg-brand-soft/30" : "bg-muted/30"
+                }`}
+              >
                 <p className="font-medium">{m.sender_type === "customer" ? "Customer" : "Agent"}</p>
                 <p>{m.message}</p>
-                <p className="text-xs text-muted-foreground mt-1">{new Date(m.created_at).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {new Date(m.created_at).toLocaleString()}
+                </p>
               </div>
             ))}
           </div>
@@ -277,7 +316,15 @@ function AdminOrders() {
       else if (filter === "ful-pending") q = q.eq("fulfillment_status", "pending");
       else if (filter === "ful-shipped") q = q.eq("fulfillment_status", "shipped");
       else if (filter === "ful-delivered") q = q.eq("fulfillment_status", "delivered");
-      else if (filter !== "all") q = q.eq("status", filter as any);
+      else if (
+        filter === "pending" ||
+        filter === "confirmed" ||
+        filter === "shipped" ||
+        filter === "delivered" ||
+        filter === "cancelled"
+      ) {
+        q = q.eq("status", filter);
+      }
 
       if (search) q = q.or(`order_number.ilike.%${search}%,customer_email.ilike.%${search}%`);
 
@@ -474,7 +521,7 @@ function AdminOrderCard({
   onSave,
   onForward,
 }: {
-  order: any;
+  order: Database["public"]["Tables"]["orders"]["Row"];
   suppliers: { id: string; name: string }[];
   selected: boolean;
   onToggleSelect: (v: boolean) => void;
@@ -752,7 +799,7 @@ function AdminOrderCard({
             {(history ?? []).length === 0 ? (
               <p className="text-xs text-muted-foreground mt-1">No history yet.</p>
             ) : (
-              (history ?? []).map((h: any) => (
+              (history ?? []).map((h) => (
                 <div key={h.id} className="mt-2 text-xs flex justify-between gap-2">
                   <span>
                     {h.previous_status ?? "—"} → {h.new_status} / {h.previous_fulfillment ?? "—"} →{" "}
@@ -773,8 +820,11 @@ function AdminOrderCard({
             {(notifications ?? []).length === 0 ? (
               <p className="text-xs text-muted-foreground mt-1">No events yet.</p>
             ) : (
-              (notifications ?? []).map((n: any) => (
-                <div key={n.id} className="mt-1 flex justify-between text-xs">
+              (notifications ?? []).map((n, index) => (
+                <div
+                  key={`${n.event}-${n.created_at}-${index}`}
+                  className="mt-1 flex justify-between text-xs"
+                >
                   <span>
                     {n.event} — {n.status}
                     {n.error ? `: ${n.error.slice(0, 60)}` : ""}
@@ -817,7 +867,7 @@ function AdminProducts() {
         .from("products")
         .select("*")
         .order("created_at", { ascending: false });
-      return (data ?? []) as any[];
+      return data ?? [];
     },
   });
 
@@ -970,6 +1020,18 @@ function AdminProducts() {
                 const isLow = p.is_active !== false && p.stock <= 5;
                 const isOut = p.stock === 0;
                 const perf = salesMap?.get(p.id);
+                const firstImageUrl = Array.isArray(p.images)
+                  ? p.images
+                      .map((image) =>
+                        typeof image === "object" &&
+                        image !== null &&
+                        !Array.isArray(image) &&
+                        typeof image.url === "string"
+                          ? image.url
+                          : undefined,
+                      )
+                      .find((url): url is string => !!url)
+                  : undefined;
                 return (
                   <tr
                     key={p.id}
@@ -978,7 +1040,7 @@ function AdminProducts() {
                     <td className="p-3">
                       <div className="flex items-center gap-2">
                         <img
-                          src={p.images?.[0]?.url || p.image_url}
+                          src={firstImageUrl ?? p.image_url ?? undefined}
                           alt={p.name}
                           className="w-10 h-10 rounded-lg object-cover shrink-0"
                         />
@@ -1257,7 +1319,7 @@ function AdminReviews() {
     queryFn: async () => {
       let query = supabase
         .from("product_reviews")
-        .select("*, products(name, slug), profiles(full_name)")
+        .select("*, products(name, slug)")
         .order("created_at", { ascending: false })
         .limit(100);
       if (ratingFilter !== "all") query = query.eq("rating", Number(ratingFilter));
@@ -1266,7 +1328,17 @@ function AdminReviews() {
       if (q.trim()) query = query.or(`title.ilike.%${q.trim()}%,comment.ilike.%${q.trim()}%`);
       const { data, error } = await query;
       if (error) throw error;
-      return data ?? [];
+      const reviews = data ?? [];
+      const userIds = [...new Set(reviews.map((review) => review.user_id))];
+      const { data: profiles, error: profilesError } = userIds.length
+        ? await supabase.from("profiles").select("id, full_name").in("id", userIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+      const profileNames = new Map(profiles.map((profile) => [profile.id, profile.full_name]));
+      return reviews.map((review) => ({
+        ...review,
+        profileName: profileNames.get(review.user_id),
+      }));
     },
   });
 
@@ -1332,7 +1404,7 @@ function AdminReviews() {
       {!isPending && (reviews ?? []).length === 0 && (
         <p className="text-sm text-muted-foreground">No reviews match.</p>
       )}
-      {(reviews ?? []).map((r: any) => (
+      {(reviews ?? []).map((r) => (
         <div
           key={r.id}
           className={`rounded-2xl bg-white p-4 ring-1 ring-border ${!r.is_visible ? "opacity-60" : ""}`}
@@ -1340,7 +1412,7 @@ function AdminReviews() {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-bold">{r.products?.name ?? r.product_id.slice(0, 8)}</span>
             <span className="text-muted-foreground">
-              by {r.profiles?.full_name ?? r.user_id.slice(0, 8)}
+              by {r.profileName ?? r.user_id.slice(0, 8)}
             </span>
             <span className="bg-secondary px-2 py-0.5 rounded-full">{r.rating} ★</span>
             {r.verified_purchase && (
@@ -1372,7 +1444,7 @@ function AdminReviews() {
               </Button>
             </div>
           </div>
-          <p className="mt-2 text-sm leading-relaxed break-words">{r.review_text}</p>
+          <p className="mt-2 text-sm leading-relaxed break-words">{r.comment}</p>
         </div>
       ))}
     </div>
@@ -1408,16 +1480,16 @@ function AdminCoupons() {
       const now = new Date();
       if (filter === "active")
         rows = rows.filter(
-          (c: any) =>
+          (c) =>
             c.is_active &&
             (!c.expires_at || new Date(c.expires_at) > now) &&
             (!c.starts_at || new Date(c.starts_at) <= now),
         );
       else if (filter === "expired")
-        rows = rows.filter((c: any) => c.expires_at && new Date(c.expires_at) <= now);
+        rows = rows.filter((c) => c.expires_at && new Date(c.expires_at) <= now);
       else if (filter === "upcoming")
-        rows = rows.filter((c: any) => c.starts_at && new Date(c.starts_at) > now);
-      else if (filter === "disabled") rows = rows.filter((c: any) => !c.is_active);
+        rows = rows.filter((c) => c.starts_at && new Date(c.starts_at) > now);
+      else if (filter === "disabled") rows = rows.filter((c) => !c.is_active);
       return rows;
     },
   });
@@ -1445,7 +1517,7 @@ function AdminCoupons() {
   const save = useMutation({
     mutationFn: async () => {
       if (!draft.code.trim()) throw new Error("Code required");
-      const payload: any = {
+      const payload = {
         code: draft.code.trim().toUpperCase(),
         description: draft.description.trim() || null,
         discount_type: draft.discount_type,
@@ -1556,7 +1628,9 @@ function AdminCoupons() {
               <Label>Type</Label>
               <Select
                 value={draft.discount_type}
-                onValueChange={(v) => setDraft({ ...draft, discount_type: v as any })}
+                onValueChange={(v) =>
+                  setDraft({ ...draft, discount_type: v === "flat" ? "flat" : "percent" })
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -1654,7 +1728,7 @@ function AdminCoupons() {
         {(coupons ?? []).length === 0 && (
           <p className="p-6 text-sm text-muted-foreground">No coupons.</p>
         )}
-        {(coupons ?? []).map((c: any) => (
+        {(coupons ?? []).map((c) => (
           <div
             key={c.id}
             className="flex flex-wrap items-center gap-3 border-b border-border p-4 last:border-0"
@@ -1693,7 +1767,7 @@ function AdminCoupons() {
                   setDraft({
                     code: c.code,
                     description: c.description ?? "",
-                    discount_type: c.discount_type,
+                    discount_type: c.discount_type === "flat" ? "flat" : "percent",
                     discount_value: Number(c.discount_value),
                     maximum_discount: c.maximum_discount ? String(c.maximum_discount) : "",
                     min_order_total: c.min_order_total ? String(c.min_order_total) : "",

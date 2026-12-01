@@ -58,28 +58,28 @@ export function Footer() {
               </Link>
               <Link
                 to="/products"
-                search={{ category: "kitchen-tech" } as any}
+                search={{ category: "kitchen-tech" }}
                 className="block text-sm text-white/60 hover:text-white"
               >
                 Kitchen Tech
               </Link>
               <Link
                 to="/products"
-                search={{ category: "mini-coolers" } as any}
+                search={{ category: "mini-coolers" }}
                 className="block text-sm text-white/60 hover:text-white"
               >
                 Mini Coolers
               </Link>
               <Link
                 to="/products"
-                search={{ category: "smart-lighting" } as any}
+                search={{ category: "smart-lighting" }}
                 className="block text-sm text-white/60 hover:text-white"
               >
                 Smart Lighting
               </Link>
               <Link
                 to="/products"
-                search={{ category: "personal-care" } as any}
+                search={{ category: "personal-care" }}
                 className="block text-sm text-white/60 hover:text-white"
               >
                 Personal Care

@@ -43,7 +43,9 @@ export function AdminDashboard() {
     queryFn: async () => {
       let q = supabase
         .from("orders")
-        .select("total, status, payment_status, payment_method, created_at, user_id");
+        .select(
+          "total, status, payment_status, payment_method, fulfillment_status, created_at, user_id",
+        );
       if (from) q = q.gte("created_at", from);
       const { data } = await q.limit(2000);
       return data ?? [];
@@ -93,7 +95,7 @@ export function AdminDashboard() {
     const codOrders = list.filter((o) => o.payment_method === "cod").length;
     const pending = list.filter((o) => o.status === "pending").length;
     const delivered = list.filter(
-      (o: any) => o.fulfillment_status === "delivered" || o.status === "delivered",
+      (o) => o.fulfillment_status === "delivered" || o.status === "delivered",
     ).length;
     const cancelled = list.filter((o) => o.status === "cancelled").length;
     return {

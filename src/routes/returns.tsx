@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { formatINR } from "@/lib/format";
 import { ArrowLeft, Send, CheckCircle, XCircle } from "lucide-react";
@@ -41,7 +47,7 @@ function ReturnsPage() {
         <h2 className="font-display text-xl uppercase">Process</h2>
         <ol className="list-decimal pl-5 space-y-1 text-muted-foreground">
           <li>
-            <Link to={"/returns-request" as any} className="text-brand hover:underline">
+            <Link to="/returns-request" className="text-brand hover:underline">
               Submit a return request
             </Link>{" "}
             with your order number and reason.
@@ -59,11 +65,12 @@ function ReturnsPage() {
         <h2 className="font-display text-xl uppercase">Damaged or Wrong Item</h2>
         <p className="text-muted-foreground">
           Contact us within 48 hours of delivery with photos and order details for priority
-          handling. Use the contact form or email {import.meta.env.VITE_SUPPORT_EMAIL || "support@gullylabs.com"}.
+          handling. Use the contact form or email{" "}
+          {import.meta.env.VITE_SUPPORT_EMAIL || "support@gullylabs.com"}.
         </p>
         <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
           <p className="text-sm font-medium">Need help?</p>
-          <Link to={"/returns-request" as any} className="text-sm text-brand hover:underline">
+          <Link to="/returns-request" className="text-sm text-brand hover:underline">
             Request a Return →
           </Link>
           <span className="mx-2 text-muted-foreground">·</span>

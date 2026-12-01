@@ -17,7 +17,10 @@ const signupSchema = z.object({
   name: z.string().min(2).max(80),
   email: z.string().email(),
   password: z.string().min(6),
-  phone: z.string().regex(/^[0-9]{10,15}$/, "Enter 10-15 digit phone number").optional(),
+  phone: z
+    .string()
+    .regex(/^[0-9]{10,15}$/, "Enter 10-15 digit phone number")
+    .optional(),
 });
 const signinSchema = z.object({
   email: z.string().email(),
@@ -158,7 +161,12 @@ function AuthPage() {
           or
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            if (v === "signin" || v === "signup" || v === "phone") setTab(v);
+          }}
+        >
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="signin">Sign In</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -262,7 +270,7 @@ function AuthPage() {
                         setOtp(next);
                         if (val && i < 5) {
                           const input = document.querySelectorAll<HTMLInputElement>(
-                            `[data-otp-index="${i + 1}"]`
+                            `[data-otp-index="${i + 1}"]`,
                           )[0];
                           input?.focus();
                         }
@@ -270,7 +278,7 @@ function AuthPage() {
                       onKeyDown={(e) => {
                         if (e.key === "Backspace" && !digit && i > 0) {
                           const prev = document.querySelectorAll<HTMLInputElement>(
-                            `[data-otp-index="${i - 1}"]`
+                            `[data-otp-index="${i - 1}"]`,
                           )[0];
                           prev?.focus();
                         }

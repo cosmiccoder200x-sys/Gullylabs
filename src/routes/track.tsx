@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { formatINR } from "@/lib/format";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
@@ -59,7 +60,7 @@ function TrackPage() {
   const [searched, setSearched] = useState(false);
   const [liveUpdating, setLiveUpdating] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const channelRef = useRef<any>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
 
   useEffect(() => {
     return () => {
@@ -90,7 +91,7 @@ function TrackPage() {
             setLastUpdated(new Date());
             setLiveUpdating(false);
             toast.info("Order status updated!");
-          }
+          },
         )
         .subscribe();
     }

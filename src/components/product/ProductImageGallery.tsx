@@ -38,7 +38,7 @@ export function ProductImageGallery({
         />
       );
     },
-    [activeTab, productName]
+    [activeTab, productName],
   );
 
   const renderThumbnail = useCallback(
@@ -90,7 +90,7 @@ export function ProductImageGallery({
         </button>
       );
     },
-    [activeTab, active, productName]
+    [activeTab, active, productName],
   );
 
   if (!allMedia || allMedia.length === 0) {
@@ -111,9 +111,7 @@ export function ProductImageGallery({
               <ChevronLeft className="size-4" />
             </button>
             <button
-              onClick={() =>
-                setActive((prev) => (prev < allMedia.length - 1 ? prev + 1 : 0))
-              }
+              onClick={() => setActive((prev) => (prev < allMedia.length - 1 ? prev + 1 : 0))}
               className="absolute right-3 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-full bg-background/80 shadow-sm backdrop-blur-sm hover:bg-background"
               aria-label="Next media"
             >

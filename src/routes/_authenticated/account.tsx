@@ -10,17 +10,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProductTile } from "@/components/product/ProductTile";
 import { formatINR } from "@/lib/format";
-import { Trash2, ShoppingBag, RefreshCw, CreditCard, User, MapPin, Truck, Package, Globe, Share2, Copy, Check } from "lucide-react";
+import {
+  Trash2,
+  ShoppingBag,
+  RefreshCw,
+  CreditCard,
+  User,
+  MapPin,
+  Truck,
+  Package,
+  Globe,
+  Share2,
+  Copy,
+  Check,
+} from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -190,18 +197,15 @@ function Account() {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
         if (!token) throw new Error("Sign in again to continue payment");
-        const res = await fetch(
-          `${SUPABASE_URL}/functions/v1/create-razorpay-order`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-              apikey: SUPABASE_PUBLISHABLE_KEY,
-            },
-            body: JSON.stringify({ order_id: orderId }),
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/create-razorpay-order`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            apikey: SUPABASE_PUBLISHABLE_KEY,
           },
-        );
+          body: JSON.stringify({ order_id: orderId }),
+        });
         if (!res.ok) {
           const err = await res.json();
           throw new Error(err.error || "Failed to create Razorpay order");
@@ -730,7 +734,7 @@ function ReturnsTab() {
 
   return (
     <div className="space-y-3">
-      {returns.map((r: any) => (
+      {returns.map((r) => (
         <div key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-border">
           <div className="flex items-center justify-between">
             <div>
@@ -740,18 +744,22 @@ function ReturnsTab() {
                 {new Date(r.created_at).toLocaleDateString()}
               </p>
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
-              r.status === "approved" ? "bg-success/10 text-success" :
-              r.status === "rejected" ? "bg-destructive/10 text-destructive" :
-              "bg-amber-100 text-amber-700"
-            }`}>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                r.status === "approved"
+                  ? "bg-success/10 text-success"
+                  : r.status === "rejected"
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-amber-100 text-amber-700"
+              }`}
+            >
               {r.status}
             </span>
           </div>
         </div>
       ))}
       <Button variant="outline" className="w-full rounded-full mt-2" asChild>
-        <Link to={"/returns-request" as any}>Request New Return</Link>
+        <Link to="/returns-request">Request New Return</Link>
       </Button>
     </div>
   );
