@@ -28,7 +28,9 @@ const buyer = must(
   await service.auth.admin.createUser({ email: buyerEmail, password, email_confirm: true }),
 ).user;
 must(await service.from("user_roles").insert({ user_id: admin.id, role: "admin" }));
-must(await service.from("digital_store_config").update({ selling_mode: "physical" }).eq("id", true));
+must(
+  await service.from("digital_store_config").update({ selling_mode: "physical" }).eq("id", true),
+);
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -90,7 +92,11 @@ try {
   await page.getByRole("button", { name: "Save and publish" }).click();
   await page.getByText("Product published", { exact: true }).waitFor();
   const product = must(
-    await service.from("digital_products").select("id,published").eq("slug", "browser-digital-fixture").single(),
+    await service
+      .from("digital_products")
+      .select("id,published")
+      .eq("slug", "browser-digital-fixture")
+      .single(),
   );
   assert.equal(product.published, true);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -113,29 +119,43 @@ try {
   await page.goto(origin + "/digital");
   await page.getByRole("heading", { name: "Browser digital fixture" }).waitFor();
   const orderId = must(
-    await service.rpc("digital_begin_order", { p_user: buyer.id, p_product: product.id, p_mode: "test" }),
+    await service.rpc("digital_begin_order", {
+      p_user: buyer.id,
+      p_product: product.id,
+      p_mode: "test",
+    }),
   );
   const asset = must(
-    await service.from("digital_assets").select("object_path").eq("product_id", product.id).single(),
+    await service
+      .from("digital_assets")
+      .select("object_path")
+      .eq("product_id", product.id)
+      .single(),
   );
-  const before = await buyerClient.storage.from("digital-files").createSignedUrl(asset.object_path, 60);
+  const before = await buyerClient.storage
+    .from("digital-files")
+    .createSignedUrl(asset.object_path, 60);
   assert.ok(before.error, "Unpaid customer received a signed URL");
-  must(await service.rpc("digital_bind_order", {
-    p_order: orderId,
-    p_user: buyer.id,
-    p_provider: "order_browserfixture",
-    p_amount: 9900,
-    p_mode: "test",
-  }));
+  must(
+    await service.rpc("digital_bind_order", {
+      p_order: orderId,
+      p_user: buyer.id,
+      p_provider: "order_browserfixture",
+      p_amount: 9900,
+      p_mode: "test",
+    }),
+  );
   // Simulated captured evidence at the database boundary, never a real provider transaction.
-  must(await service.rpc("digital_settle_order", {
-    p_provider: "order_browserfixture",
-    p_payment: "pay_browserfixture",
-    p_amount: 9900,
-    p_currency: "INR",
-    p_state: "captured",
-    p_mode: "test",
-  }));
+  must(
+    await service.rpc("digital_settle_order", {
+      p_provider: "order_browserfixture",
+      p_payment: "pay_browserfixture",
+      p_amount: 9900,
+      p_currency: "INR",
+      p_state: "captured",
+      p_mode: "test",
+    }),
+  );
   await page.goto(origin + "/account#downloads");
   await page.getByRole("heading", { name: "My library" }).waitFor();
   const downloadEvent = page.waitForEvent("download");
@@ -158,7 +178,9 @@ try {
   await page.getByRole("heading", { name: "Store selling mode" }).waitFor();
   assert.equal(await page.getByRole("radio", { name: /^digital/i }).isChecked(), true);
   assert.equal(await page.locator("#merchant-section").isVisible(), true);
-  console.log("Verified local login, persistence, authorization, publication, simulated settlement, download and mobile rendering");
+  console.log(
+    "Verified local login, persistence, authorization, publication, simulated settlement, download and mobile rendering",
+  );
 } finally {
   await browser.close();
 }
