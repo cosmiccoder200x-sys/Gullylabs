@@ -63,7 +63,7 @@ jobs:
         if: always()
         run: supabase stop --no-backup
   hosted-upgrade:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -129,3 +129,23 @@ jobs:
       - name: Stop disposable database
         if: always()
         run: supabase stop --no-backup
+  dependency-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inspect locked dependency vulnerabilities
+        run: npm audit --audit-level=high
+  edge-typecheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.6
+      - name: Typecheck all payment functions
+        run: deno check --no-config supabase/functions/create-razorpay-order/index.ts supabase/functions/verify-razorpay-payment/index.ts supabase/functions/digital-checkout/index.ts supabase/functions/razorpay-webhook/index.ts
