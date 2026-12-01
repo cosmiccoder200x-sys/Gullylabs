@@ -45,17 +45,23 @@ export function ChatWidget() {
     if (!open) return;
     const channel = supabase
       .channel("chat-messages")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (payload) => {
-        setMessages((prev) => [...prev, payload.new as ChatMessage]);
-      })
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_messages" },
+        (payload) => {
+          setMessages((prev) => [...prev, payload.new as ChatMessage]);
+        },
+      )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [open]);
 
   const sendMessage = useMutation({
     mutationFn: async () => {
       if (!input.trim()) return;
-      const { error } = await supabase.from("chat_messages" as any).insert({
+      const { error } = await supabase.from("chat_messages").insert({
         user_id: user!.id,
         message: input.trim(),
         sender_type: "customer",
@@ -65,20 +71,15 @@ export function ChatWidget() {
     },
     onSuccess: () => {
       setTimeout(() => {
-        const { data: agentMsg } = (supabase as any)
-          .from("chat_messages")
-          .select("*")
-          .order("created_at", { ascending: true })
-          .limit(1)
-          .single();
-      }, 2000);
-      setTimeout(() => {
-        setMessages((prev) => [...prev, {
-          id: "agent-" + Date.now(),
-          message: "Thank you for your message. Our support team will respond shortly.",
-          sender_type: "agent",
-          created_at: new Date().toISOString(),
-        }]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: "agent-" + Date.now(),
+            message: "Thank you for your message. Our support team will respond shortly.",
+            sender_type: "agent",
+            created_at: new Date().toISOString(),
+          },
+        ]);
       }, 2000);
       toast.success("Message sent!");
     },
@@ -101,10 +102,16 @@ export function ChatWidget() {
         <MessageCircle className="size-6" />
       </button>
       {open && (
-        <div className="fixed bottom-20 left-4 z-50 w-80 rounded-2xl bg-white shadow-xl ring-1 ring-border flex flex-col" style={{ height: "420px" }}>
+        <div
+          className="fixed bottom-20 left-4 z-50 w-80 rounded-2xl bg-white shadow-xl ring-1 ring-border flex flex-col"
+          style={{ height: "420px" }}
+        >
           <div className="flex items-center justify-between p-4 border-b border-border">
             <h3 className="font-display text-sm font-bold uppercase">Customer Support</h3>
-            <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground">
+            <button
+              onClick={() => setOpen(false)}
+              className="text-muted-foreground hover:text-foreground"
+            >
               <X className="size-4" />
             </button>
           </div>
@@ -115,15 +122,23 @@ export function ChatWidget() {
               </p>
             )}
             {messages.map((msg) => (
-              <div key={msg.id} className={`flex ${msg.sender_type === "customer" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
-                  msg.sender_type === "customer"
-                    ? "bg-brand text-brand-foreground"
-                    : "bg-muted text-foreground"
-                }`}>
+              <div
+                key={msg.id}
+                className={`flex ${msg.sender_type === "customer" ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                    msg.sender_type === "customer"
+                      ? "bg-brand text-brand-foreground"
+                      : "bg-muted text-foreground"
+                  }`}
+                >
                   <p>{msg.message}</p>
                   <p className="text-[10px] opacity-70 mt-1">
-                    {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(msg.created_at).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </p>
                 </div>
               </div>
@@ -138,7 +153,12 @@ export function ChatWidget() {
                 placeholder="Type a message…"
                 className="flex-1"
               />
-              <Button size="sm" onClick={send} disabled={sendMessage.isPending} className="rounded-full">
+              <Button
+                size="sm"
+                onClick={send}
+                disabled={sendMessage.isPending}
+                className="rounded-full"
+              >
                 <Send className="size-4" />
               </Button>
             </div>

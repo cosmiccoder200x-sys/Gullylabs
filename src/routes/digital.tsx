@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "@tanstack/react-router";
 import { formatINR } from "@/lib/format";
+import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/digital")({
   head: () => ({
@@ -21,7 +22,9 @@ export const Route = createFileRoute("/digital")({
 function DigitalPage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
-  const [digitalProducts, setDigitalProducts] = useState<any[]>([]);
+  const [digitalProducts, setDigitalProducts] = useState<
+    Database["public"]["Tables"]["products"]["Row"][]
+  >([]);
 
   useEffect(() => {
     fetchDigitalProducts();
@@ -82,27 +85,31 @@ function DigitalPage() {
             <h3 className="text-xl font-medium">No digital products found</h3>
             <p className="text-muted-foreground">Check back soon for new digital products.</p>
           </div>
-        ) : filteredProducts.map((product) => (
-          <div
-            key={product.id}
-            className="rounded-3xl bg-white p-6 hover:bg-secondary/5 transition-colors"
-          >
-            <h3 className="text-lg font-medium">{product.name}</h3>
-            <p className="text-sm text-muted-foreground">{product.short_description || ""}</p>
-            <div className="mt-4">
-              <span className="text-lg font-medium">{formatINR(product.price)}</span>
-              {product.mrp && product.mrp > product.price && (
-                <span className="text-sm text-muted-foreground line-through me-2">
-                  {formatINR(product.mrp)}
-                </span>
-              )}
-              {product.discount_percentage && (
-                <span className="text-sm text-success">{product.discount_percentage}% OFF</span>
-              )}
+        ) : (
+          filteredProducts.map((product) => (
+            <div
+              key={product.id}
+              className="rounded-3xl bg-white p-6 hover:bg-secondary/5 transition-colors"
+            >
+              <h3 className="text-lg font-medium">{product.name}</h3>
+              <p className="text-sm text-muted-foreground">{product.short_description || ""}</p>
+              <div className="mt-4">
+                <span className="text-lg font-medium">{formatINR(product.price)}</span>
+                {product.mrp && product.mrp > product.price && (
+                  <span className="text-sm text-muted-foreground line-through me-2">
+                    {formatINR(product.mrp)}
+                  </span>
+                )}
+                {product.mrp && product.mrp > product.price && (
+                  <span className="text-sm text-success">
+                    {Math.round(((product.mrp - product.price) / product.mrp) * 100)}% OFF
+                  </span>
+                )}
+              </div>
+              <Button className="w-full mt-4">View Product</Button>
             </div>
-            <Button className="w-full mt-4">View Product</Button>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

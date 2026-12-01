@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { formatINR } from "@/lib/format";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -177,7 +183,7 @@ function ReturnHistory() {
 
   return (
     <div className="space-y-3">
-      {returns.map((r: any) => (
+      {returns.map((r) => (
         <div key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-border">
           <div className="flex items-center justify-between">
             <div>
@@ -187,11 +193,15 @@ function ReturnHistory() {
                 Order: {r.order_id.slice(0, 8)} · {new Date(r.created_at).toLocaleDateString()}
               </p>
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
-              r.status === "approved" ? "bg-success/10 text-success" :
-              r.status === "rejected" ? "bg-destructive/10 text-destructive" :
-              "bg-amber-100 text-amber-700"
-            }`}>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                r.status === "approved"
+                  ? "bg-success/10 text-success"
+                  : r.status === "rejected"
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-amber-100 text-amber-700"
+              }`}
+            >
               {r.status}
             </span>
           </div>

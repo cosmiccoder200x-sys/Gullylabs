@@ -17,7 +17,7 @@ type PaymentMethod = "cod" | "online";
 
 declare global {
   interface Window {
-    Razorpay: any;
+    Razorpay: new (options: RazorpayOptions) => RazorpayInstance;
   }
 }
 
@@ -152,9 +152,9 @@ function Checkout() {
         p_code: code,
         p_user_id: user!.id,
         p_subtotal: subtotal,
-      } as any);
+      });
       if (error) throw error;
-      const row = Array.isArray(data) ? data[0] : (data as any);
+      const row = data[0];
       if (!row || row.error) {
         setCouponError(row?.error ?? "Invalid coupon");
         setAppliedCoupon(null);
@@ -166,8 +166,8 @@ function Checkout() {
         setCouponError(null);
         toast.success(`Coupon ${row.coupon_code} applied`);
       }
-    } catch (e: any) {
-      setCouponError(e.message ?? "Failed to validate coupon");
+    } catch (e) {
+      setCouponError(e instanceof Error ? e.message : "Failed to validate coupon");
     } finally {
       setCouponBusy(false);
     }
@@ -196,10 +196,10 @@ function Checkout() {
           script!.onload = () => resolve();
           script!.onerror = () => reject(new Error("Failed to load Razorpay SDK"));
         });
-      } else if (!(window as any).Razorpay) {
+      } else if (!window.Razorpay) {
         await new Promise<void>((resolve) => {
           const check = setInterval(() => {
-            if ((window as any).Razorpay) {
+            if (window.Razorpay) {
               clearInterval(check);
               resolve();
             }
@@ -216,18 +216,15 @@ function Checkout() {
       const token = sessionData.session?.access_token;
       if (!token) throw new Error("Sign in again to continue payment");
 
-      const res = await fetch(
-        `${SUPABASE_URL}/functions/v1/create-razorpay-order`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ order_id: orderId }),
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/create-razorpay-order`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          apikey: SUPABASE_PUBLISHABLE_KEY,
         },
-      );
+        body: JSON.stringify({ order_id: orderId }),
+      });
 
       if (!res.ok) {
         const err = await res.json();
@@ -247,23 +244,20 @@ function Checkout() {
         handler: async (response: RazorpayResponse) => {
           // Payment successful — verify server-side
           try {
-            const verifyRes = await fetch(
-              `${SUPABASE_URL}/functions/v1/verify-razorpay-payment`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                  apikey: SUPABASE_PUBLISHABLE_KEY,
-                },
-                body: JSON.stringify({
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                  order_id: orderId,
-                }),
+            const verifyRes = await fetch(`${SUPABASE_URL}/functions/v1/verify-razorpay-payment`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+                apikey: SUPABASE_PUBLISHABLE_KEY,
               },
-            );
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                order_id: orderId,
+              }),
+            });
 
             if (!verifyRes.ok) {
               const err = await verifyRes.json();

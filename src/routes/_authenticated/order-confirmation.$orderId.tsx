@@ -150,7 +150,7 @@ function OrderConfirmation() {
         <div className="border-t border-border pt-4">
           <h3 className="font-bold text-sm mb-3">Items</h3>
           <div className="space-y-2">
-            {order.order_items?.map((item: any) => (
+            {order.order_items?.map((item) => (
               <div key={item.id as string} className="flex justify-between text-sm">
                 <div className="flex items-center gap-2">
                   {item.product_image && (

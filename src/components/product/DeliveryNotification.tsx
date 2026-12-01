@@ -4,10 +4,13 @@ import { useAuth } from "@/lib/auth-store";
 import { useQuery } from "@tanstack/react-query";
 import { Package, Truck, CheckCircle, XCircle, Bell } from "lucide-react";
 import { formatINR } from "@/lib/format";
+import type { Database } from "@/integrations/supabase/types";
 
 export function DeliveryNotification() {
   const { user } = useAuth();
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<
+    Database["public"]["Tables"]["delivery_notifications"]["Row"][]
+  >([]);
   const [unread, setUnread] = useState(0);
 
   const { data: recentOrders } = useQuery({
@@ -27,7 +30,7 @@ export function DeliveryNotification() {
   useEffect(() => {
     if (recentOrders) {
       setNotifications(recentOrders);
-      setUnread(recentOrders.filter((n: any) => !n.read_at).length);
+      setUnread(recentOrders.filter((n) => !n.read_at).length);
     }
   }, [recentOrders]);
 
@@ -36,17 +39,24 @@ export function DeliveryNotification() {
       .from("delivery_notifications")
       .update({ read_at: new Date().toISOString() })
       .eq("id", id);
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)),
+    );
     setUnread((prev) => Math.max(0, prev - 1));
   };
 
   const getIcon = (eventType: string) => {
     switch (eventType) {
-      case "shipped": return <Truck className="size-5 text-blue-500" />;
-      case "out_for_delivery": return <Package className="size-5 text-amber-500" />;
-      case "delivered": return <CheckCircle className="size-5 text-green-500" />;
-      case "failed": return <XCircle className="size-5 text-destructive" />;
-      default: return <Bell className="size-5 text-muted-foreground" />;
+      case "shipped":
+        return <Truck className="size-5 text-blue-500" />;
+      case "out_for_delivery":
+        return <Package className="size-5 text-amber-500" />;
+      case "delivered":
+        return <CheckCircle className="size-5 text-green-500" />;
+      case "failed":
+        return <XCircle className="size-5 text-destructive" />;
+      default:
+        return <Bell className="size-5 text-muted-foreground" />;
     }
   };
 
@@ -55,7 +65,11 @@ export function DeliveryNotification() {
   return (
     <div className="fixed bottom-4 right-4 z-50 max-w-sm">
       <button
-        onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })))}
+        onClick={() =>
+          setNotifications((prev) =>
+            prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })),
+          )
+        }
         className="relative rounded-full bg-brand text-brand-foreground p-4 shadow-lg hover:bg-accent-cyan transition-colors"
         aria-label="Notifications"
       >
@@ -67,10 +81,8 @@ export function DeliveryNotification() {
         )}
       </button>
       <div className="absolute bottom-14 right-0 w-80 rounded-2xl bg-white shadow-xl ring-1 ring-border p-4 space-y-2 max-h-96 overflow-y-auto">
-        <h3 className="font-display text-sm font-bold uppercase tracking-widest">
-          Notifications
-        </h3>
-        {notifications.map((n: any) => (
+        <h3 className="font-display text-sm font-bold uppercase tracking-widest">Notifications</h3>
+        {notifications.map((n) => (
           <div
             key={n.id}
             className={`rounded-xl p-3 ${!n.read_at ? "bg-brand-soft/30" : "bg-muted/20"}`}
@@ -81,7 +93,7 @@ export function DeliveryNotification() {
                 <p className="text-sm font-medium">{n.title}</p>
                 <p className="text-xs text-muted-foreground">{n.message}</p>
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  {new Date(n.created_at).toLocaleString()}
+                  {new Date(n.sent_at).toLocaleString()}
                 </p>
               </div>
               {!n.read_at && (
