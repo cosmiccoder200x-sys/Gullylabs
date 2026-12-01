@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -25,6 +26,9 @@ import { Footer } from "@/components/layout/Footer";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { DeliveryNotification } from "@/components/product/DeliveryNotification";
 import { supabase } from "@/integrations/supabase/client";
+import { useSellingMode } from "@/lib/digital";
+import { Marketplace } from "@/components/digital/Marketplace";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 function NotFoundComponent() {
   return (
@@ -134,18 +138,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Gullylabs — Trending Home Appliances Under ₹999" },
+      { title: "Gullylabs — Shop physical and digital products" },
       {
         name: "description",
-        content:
-          "India's destination for premium home appliance gadgets under ₹1000 — mini coolers, kitchen tech, smart lighting & more. Free shipping. Cash on Delivery.",
+        content: "Explore available physical products and digital resources.",
       },
       { name: "author", content: "Gullylabs" },
-      { property: "og:title", content: "Gullylabs — Smart Living Under ₹999" },
+      { property: "og:title", content: "Gullylabs" },
       {
         property: "og:description",
-        content:
-          "Premium gadgets for the modern Indian home. Quality tested, value guaranteed, delivered in 48 hours.",
+        content: "Shop the available product catalogue.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -190,8 +192,11 @@ function RootComponent() {
     try {
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-        router.invalidate();
-        queryClient.invalidateQueries();
+        window.setTimeout(() => {
+          if (event === "SIGNED_OUT") queryClient.clear();
+          void router.invalidate();
+          void queryClient.invalidateQueries();
+        }, 0);
       });
       return () => {
         sub?.subscription?.unsubscribe();
@@ -203,16 +208,66 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex min-h-screen flex-col bg-background">
-        <Header />
-        <main className="flex-1">
-          <Outlet />
-        </main>
-        <Footer />
-      </div>
+      <ModeLayout />
       <Toaster position="top-center" richColors />
+    </QueryClientProvider>
+  );
+}
+
+function ModeLayout() {
+  const mode = useSellingMode();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  if (!mode.data) {
+    return (
+      <main className="mx-auto max-w-xl p-8">
+        {mode.isError ? "Store configuration unavailable. Refresh to retry." : "Loading store…"}
+      </main>
+    );
+  }
+  const digitalOnly = mode.data === "digital";
+  const physicalRoute =
+    ["/", "/products", "/cart", "/checkout", "/shipping"].includes(path) ||
+    path.startsWith("/products/");
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      {digitalOnly ? (
+        <header className="border-b">
+          <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-5 py-4">
+            <Link to="/" className="mr-auto font-display text-xl font-bold">
+              Gullylabs Digital
+            </Link>
+            <Link to="/digital">Explore</Link>
+            <Link to="/account">Account & downloads</Link>
+            <Link to="/admin">Admin</Link>
+            <ThemeToggle />
+          </nav>
+        </header>
+      ) : (
+        <Header />
+      )}
+      {mode.data === "hybrid" && (
+        <div className="border-b px-5 py-2 text-center text-sm">
+          <Link to="/products">Physical shop</Link>
+          {" · "}
+          <Link to="/digital" className="font-medium text-brand">
+            Digital shop
+          </Link>
+          {" · "}
+          <Link to="/account">My account</Link>
+        </div>
+      )}
+      <main className="flex-1">{digitalOnly && physicalRoute ? <Marketplace /> : <Outlet />}</main>
+      {digitalOnly ? (
+        <footer className="border-t p-6 text-center text-sm text-muted-foreground">
+          <Link to="/contact">Support</Link>
+          {" · "}
+          <Link to="/account">Order history & downloads</Link>
+        </footer>
+      ) : (
+        <Footer />
+      )}
       <ChatWidget />
       <DeliveryNotification />
-    </QueryClientProvider>
+    </div>
   );
 }

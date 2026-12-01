@@ -38,6 +38,18 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function safeRedirect(value?: string) {
+  if (!value?.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
+  try {
+    const url = new URL(value, "https://gullylabs.invalid");
+    return url.origin === "https://gullylabs.invalid" && url.pathname !== "/auth"
+      ? url.pathname + url.search + url.hash
+      : "/";
+  } catch {
+    return "/";
+  }
+}
+
 function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -81,7 +93,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      navigate({ to: search.redirect ?? "/" });
+      navigate({ to: safeRedirect(search.redirect) });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Auth failed");
     } finally {
@@ -126,7 +138,7 @@ function AuthPage() {
       });
       if (error) throw error;
       toast.success("Phone verified!");
-      navigate({ to: search.redirect ?? "/" });
+      navigate({ to: safeRedirect(search.redirect) });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "OTP verification failed");
     } finally {
