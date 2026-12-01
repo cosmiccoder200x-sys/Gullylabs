@@ -402,3 +402,62 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-muted);
 }
+
+/* Premium surfaces use the original theme tokens; no palette overrides. */
+@layer components {
+  .premium-surface {
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--card);
+    box-shadow: var(--shadow-sm);
+  }
+  .premium-hero {
+    border: 1px solid var(--border);
+    background: radial-gradient(ellipse at 90% 0%, var(--brand-soft), transparent 65%), var(--card);
+  }
+  .premium-eyebrow {
+    color: var(--brand);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .merchant-tabs [role="tab"] {
+    justify-content: flex-start;
+    min-height: 2.75rem;
+    padding-inline: 0.8rem;
+  }
+  .merchant-tabs [role="tab"][data-state="active"] {
+    background: var(--brand-soft);
+    color: var(--brand);
+    box-shadow: none;
+  }
+  .merchant-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .merchant-content [role="tabpanel"] {
+    margin-top: 0;
+  }
+}
+@media print {
+  body:has(.order-print-area) * {
+    visibility: hidden;
+  }
+  body:has(.order-print-area) .order-print-area,
+  body:has(.order-print-area) .order-print-area * {
+    visibility: visible;
+  }
+  body:has(.order-print-area) .order-print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    color: #111;
+    background: #fff;
+  }
+  body:has(.order-print-area) .order-print-area .print-hidden,
+  body:has(.order-print-area) .order-print-area .print-hidden * {
+    display: none !important;
+  }
+}
