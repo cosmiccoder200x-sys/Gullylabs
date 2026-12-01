@@ -186,7 +186,9 @@ CREATE TRIGGER unified_guard_physical_item BEFORE INSERT ON public.order_items
 REVOKE EXECUTE ON FUNCTION public.unified_guard_physical_item() FROM PUBLIC,anon,authenticated;
 
 -- Restrictive policies prevent accidental access via another permissive bucket policy.
-CREATE POLICY unified_private_read ON storage.objects AS RESTRICTIVE FOR SELECT TO anon,authenticated
+CREATE POLICY unified_private_anon_read ON storage.objects AS RESTRICTIVE FOR SELECT TO anon
+ USING (bucket_id<>'digital-files');
+CREATE POLICY unified_private_read ON storage.objects AS RESTRICTIVE FOR SELECT TO authenticated
  USING (bucket_id<>'digital-files' OR (
    (SELECT auth.uid()) IS NOT NULL AND (
      public.has_role((SELECT auth.uid()),'admin') OR EXISTS (
@@ -196,7 +198,9 @@ CREATE POLICY unified_private_read ON storage.objects AS RESTRICTIVE FOR SELECT 
      )
    )
  ));
-CREATE POLICY unified_private_insert ON storage.objects AS RESTRICTIVE FOR INSERT TO anon,authenticated
+CREATE POLICY unified_private_anon_insert ON storage.objects AS RESTRICTIVE FOR INSERT TO anon
+ WITH CHECK (bucket_id<>'digital-files');
+CREATE POLICY unified_private_insert ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated
  WITH CHECK (bucket_id<>'digital-files' OR public.has_role((SELECT auth.uid()),'admin'));
 CREATE POLICY unified_private_update ON storage.objects AS RESTRICTIVE FOR UPDATE TO anon,authenticated
  USING (bucket_id<>'digital-files') WITH CHECK (bucket_id<>'digital-files');

@@ -23,6 +23,8 @@ import { AdminAnalytics } from "@/components/admin/AdminAnalytics";
 import { AdminInventory } from "@/components/admin/AdminInventory";
 import { AdminCustomers } from "@/components/admin/AdminCustomers";
 import { ProductEditor } from "@/components/admin/ProductEditor";
+import { StoreMode } from "@/components/admin/StoreMode";
+import { DigitalAdmin } from "@/components/admin/DigitalAdmin";
 import { Package, MessageCircle, CheckCircle, XCircle, Clock } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -221,12 +223,14 @@ function Admin() {
   return (
     <div className="mx-auto max-w-7xl px-6 py-12">
       <h1 className="mb-8 font-display text-4xl uppercase">Merchant Hub</h1>
+      <StoreMode />
       <Tabs defaultValue="dashboard">
         <TabsList className="flex flex-wrap">
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
-          <TabsTrigger value="products">Products</TabsTrigger>
+          <TabsTrigger value="products">Physical products</TabsTrigger>
+          <TabsTrigger value="digital">Digital products</TabsTrigger>
           <TabsTrigger value="inventory">Inventory</TabsTrigger>
           <TabsTrigger value="customers">Customers</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
@@ -248,6 +252,9 @@ function Admin() {
         </TabsContent>
         <TabsContent value="products">
           <AdminProducts />
+        </TabsContent>
+        <TabsContent value="digital">
+          {user && <DigitalAdmin key={user.id} userId={user.id} />}
         </TabsContent>
         <TabsContent value="inventory">
           <AdminInventory />

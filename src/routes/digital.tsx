@@ -1,115 +1,98 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { z } from "zod";
+import { toast } from "sonner";
+import { Marketplace } from "@/components/digital/Marketplace";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useNavigate } from "@tanstack/react-router";
-import { formatINR } from "@/lib/format";
-import type { Database } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth-store";
+import { purchase, rupees, useSellingMode } from "@/lib/digital";
 
 export const Route = createFileRoute("/digital")({
-  head: () => ({
-    meta: [
-      { title: "Digital Products — Gullylabs" },
-      { name: "description", content: "Shop digital products" },
-      { property: "og:title", content: "Digital Products — Gullylabs" },
-      { property: "og:description", content: "Digital products for work, study, and business" },
-    ],
-  }),
+  validateSearch: z.object({ product: z.string().optional() }),
   component: DigitalPage,
 });
 
 function DigitalPage() {
-  const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [digitalProducts, setDigitalProducts] = useState<
-    Database["public"]["Tables"]["products"]["Row"][]
-  >([]);
+  const mode = useSellingMode();
+  const { product } = Route.useSearch();
+  if (!mode.data) return <p className="p-8">Loading store configuration…</p>;
+  if (mode.data === "physical") {
+    return (
+      <div className="p-8">
+        Digital sales are currently paused. <Link to="/account">View prior purchases</Link>
+      </div>
+    );
+  }
+  return product ? <DigitalDetail key={product} slug={product} /> : <Marketplace />;
+}
 
-  useEffect(() => {
-    fetchDigitalProducts();
-  }, []);
-
-  const fetchDigitalProducts = async () => {
-    setLoading(true);
-    try {
+function DigitalDetail({ slug }: { slug: string }) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const item = useQuery({
+    queryKey: ["digital-product", slug],
+    queryFn: async () => {
       const { data, error } = await supabase
-        .from("products")
+        .from("digital_products")
         .select("*")
-        .eq("product_type", "digital")
-        .eq("is_active", true);
-
+        .eq("slug", slug)
+        .eq("published", true)
+        .maybeSingle();
       if (error) throw error;
-      setDigitalProducts(data ?? []);
-    } catch (e) {
-      console.error("Failed to fetch digital products:", e);
-      setDigitalProducts([]);
-    } finally {
-      setLoading(false);
+      return data;
+    },
+  });
+  if (item.isPending) return <p className="p-8">Loading product…</p>;
+  if (item.isError || !item.data) return <p className="p-8">Product unavailable.</p>;
+  const p = item.data;
+  const pay = async () => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await purchase({ action: "start", product_id: p.id }, (message) => {
+        toast.info(message);
+        void qc.invalidateQueries({ queryKey: ["digital-orders"] });
+        lock.current = false;
+        setBusy(false);
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Payment unavailable");
+      lock.current = false;
+      setBusy(false);
     }
   };
-
-  const filteredProducts = digitalProducts.filter((product) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      product.name?.toLowerCase().includes(q) ||
-      product.short_description?.toLowerCase().includes(q) ||
-      product.description?.toLowerCase().includes(q)
-    );
-  });
-
   return (
-    <div className="mx-auto max-w-7xl px-6 py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Digital Products</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Templates, productivity systems, spreadsheets, and other useful digital products
-      </p>
-
-      <div className="mt-6 max-w-md">
-        <Input
-          placeholder="Search digital products..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        {loading ? (
-          <div className="animate-pulse space-y-8">
-            <div className="h-64 rounded-3xl bg-secondary" />
-            <div className="h-8 bg-secondary rounded w-3/4" />
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="text-center py-12">
-            <h3 className="text-xl font-medium">No digital products found</h3>
-            <p className="text-muted-foreground">Check back soon for new digital products.</p>
-          </div>
-        ) : (
-          filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="rounded-3xl bg-white p-6 hover:bg-secondary/5 transition-colors"
-            >
-              <h3 className="text-lg font-medium">{product.name}</h3>
-              <p className="text-sm text-muted-foreground">{product.short_description || ""}</p>
-              <div className="mt-4">
-                <span className="text-lg font-medium">{formatINR(product.price)}</span>
-                {product.mrp && product.mrp > product.price && (
-                  <span className="text-sm text-muted-foreground line-through me-2">
-                    {formatINR(product.mrp)}
-                  </span>
-                )}
-                {product.mrp && product.mrp > product.price && (
-                  <span className="text-sm text-success">
-                    {Math.round(((product.mrp - product.price) / product.mrp) * 100)}% OFF
-                  </span>
-                )}
-              </div>
-              <Button className="w-full mt-4">View Product</Button>
-            </div>
-          ))
-        )}
+    <div className="mx-auto max-w-5xl space-y-6 px-5 py-12">
+      <Link to="/digital">Back to digital catalogue</Link>
+      <div className="grid gap-8 md:grid-cols-2">
+        {p.cover_url && <img src={p.cover_url} alt={p.title} className="w-full rounded-2xl" />}
+        <div className="space-y-4">
+          <p className="text-sm text-brand">{p.category}</p>
+          <h1 className="font-display text-4xl">{p.title}</h1>
+          <p className="text-2xl font-semibold">{rupees(p.price_paise)}</p>
+          <p className="whitespace-pre-wrap">{p.description}</p>
+          <p className="whitespace-pre-wrap text-sm">Licence: {p.license}</p>
+          <p className="text-sm text-muted-foreground">Test payment only · no shipping or COD.</p>
+          {user ? (
+            <Button disabled={busy} onClick={() => void pay()}>
+              {busy ? "Opening checkout…" : "Buy with Razorpay"}
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link to="/auth" search={{ redirect: "/digital?product=" + encodeURIComponent(slug) }}>
+                Sign in to buy
+              </Link>
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link to="/account">My downloads</Link>
+          </Button>
+        </div>
       </div>
     </div>
   );

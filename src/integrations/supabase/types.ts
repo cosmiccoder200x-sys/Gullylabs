@@ -6,6 +6,80 @@ export type Database = {
   };
   public: {
     Tables: {
+      digital_store_config: {
+        Row: { id: boolean; mode: string; selling_mode: string };
+        Insert: { id?: boolean; mode?: string; selling_mode?: string };
+        Update: { id?: boolean; mode?: string; selling_mode?: string };
+        Relationships: [];
+      };
+      digital_products: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          description: string;
+          category: string;
+          price_paise: number;
+          cover_url: string | null;
+          license: string;
+          published: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          description?: string;
+          category: string;
+          price_paise: number;
+          cover_url?: string | null;
+          license?: string;
+          published?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["digital_products"]["Insert"]>;
+        Relationships: [];
+      };
+      digital_assets: {
+        Row: { product_id: string; object_path: string; filename: string };
+        Insert: { product_id: string; object_path: string; filename: string };
+        Update: { product_id?: string; object_path?: string; filename?: string };
+        Relationships: [];
+      };
+      digital_orders: {
+        Row: {
+          id: string;
+          user_id: string;
+          product_id: string;
+          title: string;
+          amount_paise: number;
+          mode: string;
+          object_path: string;
+          filename: string;
+          provider_order_id: string | null;
+          provider_payment_id: string | null;
+          status: string;
+          created_at: string;
+          paid_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          product_id: string;
+          title: string;
+          amount_paise: number;
+          mode: string;
+          object_path: string;
+          filename: string;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          status?: string;
+          created_at?: string;
+          paid_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["digital_orders"]["Insert"]>;
+        Relationships: [];
+      };
       addresses: {
         Row: {
           city: string;

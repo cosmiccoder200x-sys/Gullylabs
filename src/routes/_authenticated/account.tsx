@@ -28,6 +28,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
+import { DigitalLibrary } from "@/components/digital/DigitalLibrary";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -302,6 +303,7 @@ function Account() {
 
       <Tabs defaultValue="orders">
         <TabsList>
+          <TabsTrigger value="downloads">Downloads</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="addresses">Addresses</TabsTrigger>
@@ -311,6 +313,9 @@ function Account() {
         </TabsList>
 
         {/* Orders Tab */}
+        <TabsContent value="downloads">
+          {user && <DigitalLibrary key={user.id} />}
+        </TabsContent>
         <TabsContent value="orders" className="mt-6 space-y-4">
           {(orders ?? []).length === 0 && (
             <EmptyState
