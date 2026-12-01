@@ -14,6 +14,7 @@ export function ProductImageGallery({
   const [activeTab, setActiveTab] = useState<"images" | "videos">("images");
 
   const allMedia = activeTab === "videos" ? (videos ?? []) : images;
+  const current = Math.min(active, Math.max(0, allMedia.length - 1));
 
   const renderMedia = useCallback(
     (item: { url: string; alt?: string; title?: string }, index: number) => {
@@ -48,18 +49,13 @@ export function ProductImageGallery({
           <button
             key={index}
             onClick={() => setActive(index)}
-            role="tab"
-            aria-selected={index === active}
+            aria-pressed={index === current}
             className={`shrink-0 rounded-xl bg-background p-1 ring-1 ring-border transition-colors ${
-              index === active ? "ring-brand" : "hover:ring-brand/50"
+              index === current ? "ring-brand" : "hover:ring-brand/50"
             }`}
           >
             <div className="relative h-16 w-16">
-              <img
-                src={item.url}
-                alt={item.alt ?? `Video ${index + 1}`}
-                className="h-full w-full rounded-lg object-cover"
-              />
+              <video src={item.url} muted preload="metadata" className="h-full w-full rounded-lg object-cover" />
               <div className="absolute inset-0 grid place-items-center rounded-lg bg-black/40">
                 <div className="size-8 rounded-full bg-white/90 flex items-center justify-center">
                   <svg className="size-4 fill-black ml-0.5" viewBox="0 0 24 24">
@@ -75,10 +71,9 @@ export function ProductImageGallery({
         <button
           key={index}
           onClick={() => setActive(index)}
-          role="tab"
-          aria-selected={index === active}
+          aria-pressed={index === current}
           className={`shrink-0 rounded-xl bg-background p-1 ring-1 ring-border transition-colors ${
-            index === active ? "ring-brand" : "hover:ring-brand/50"
+            index === current ? "ring-brand" : "hover:ring-brand/50"
           }`}
         >
           <img
@@ -90,17 +85,21 @@ export function ProductImageGallery({
         </button>
       );
     },
-    [activeTab, active, productName],
+    [activeTab, current, productName],
   );
 
   if (!allMedia || allMedia.length === 0) {
-    return <div className="aspect-square rounded-3xl bg-secondary shimmer" />;
+    return (
+      <div className="premium-surface grid aspect-square place-items-center text-sm text-muted-foreground">
+        Product images unavailable
+      </div>
+    );
   }
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-square overflow-hidden rounded-3xl">
-        {renderMedia(allMedia[active], active)}
+      <div className="premium-surface relative aspect-square overflow-hidden">
+        {renderMedia(allMedia[current], current)}
         {allMedia.length > 1 && (
           <>
             <button
@@ -147,7 +146,7 @@ export function ProductImageGallery({
         )}
       </div>
       {allMedia.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product media">
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Product media">
           {allMedia.map((img, i) => renderThumbnail(img, i))}
         </div>
       )}
