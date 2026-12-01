@@ -41,7 +41,8 @@ export function StoreMode() {
       </p>
       {mode.isError && (
         <p className="text-destructive">
-          Database setup is incomplete or unavailable. The mode switch is disabled until it is ready.
+          Database setup is incomplete or unavailable. The mode switch is disabled until it is
+          ready.
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-3">
