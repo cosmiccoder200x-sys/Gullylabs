@@ -169,7 +169,7 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 -- Verify caller-RLS views and column-limited notification updates.
-DO $ BEGIN
+DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public' AND c.relname IN ('category_product_counts','low_stock_products')
       AND NOT COALESCE(c.reloptions @> ARRAY['security_invoker=true'],false)) THEN
@@ -182,19 +182,19 @@ DO $ BEGIN
     OR NOT has_column_privilege('authenticated','public.delivery_notifications','read_at','UPDATE') THEN
     RAISE EXCEPTION 'Incorrect notification update privileges';
   END IF;
-END $;
+END $$;
 INSERT INTO public.delivery_notifications(order_id,user_id,event_type,title,message)
   VALUES(current_setting('gully.test_order')::uuid,'f0000000-0000-4000-8000-000000000001','shipped','Test','Test');
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000002',true);
-DO $ BEGIN
+DO $$ BEGIN
   UPDATE public.delivery_notifications SET read_at=now() WHERE order_id=current_setting('gully.test_order')::uuid;
   IF FOUND THEN RAISE EXCEPTION 'Cross-user notification update'; END IF;
-END $;
+END $$;
 SELECT set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000001',true);
-DO $ BEGIN
+DO $$ BEGIN
   UPDATE public.delivery_notifications SET read_at=now() WHERE order_id=current_setting('gully.test_order')::uuid;
   IF NOT FOUND THEN RAISE EXCEPTION 'Owner cannot mark notification read'; END IF;
-END $;
+END $$;
 RESET ROLE;
 ROLLBACK;

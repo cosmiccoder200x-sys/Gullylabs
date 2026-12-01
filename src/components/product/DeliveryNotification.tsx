@@ -78,7 +78,9 @@ function CustomerNotifications({ userId }: { userId: string }) {
       </button>
       {open && (
         <div className="absolute bottom-14 right-0 w-80 rounded-2xl bg-white shadow-xl ring-1 ring-border p-4 space-y-2 max-h-96 overflow-y-auto">
-          <h3 className="font-display text-sm font-bold uppercase tracking-widest">Notifications</h3>
+          <h3 className="font-display text-sm font-bold uppercase tracking-widest">
+            Notifications
+          </h3>
           {notifications.map((n) => (
             <div
               key={n.id}

@@ -18,7 +18,11 @@ function CustomerChat({ userId }: { userId: string }) {
   const [input, setInput] = useState("");
   const qc = useQueryClient();
 
-  const { data: messages = [], isError, isLoading } = useQuery({
+  const {
+    data: messages = [],
+    isError,
+    isLoading,
+  } = useQuery({
     queryKey: ["chat-messages", userId],
     enabled: open,
     queryFn: async () => {
