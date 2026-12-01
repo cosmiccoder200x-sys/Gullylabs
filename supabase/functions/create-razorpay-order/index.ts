@@ -2,10 +2,12 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import {
   authenticated,
   body,
+  checkoutOriginAllowed,
   cors,
   env,
   failure,
   json,
+  paymentKeyId,
   service,
   settle,
 } from "../_shared/payment-http.ts";
@@ -22,6 +24,9 @@ import {
 
 serve(async (req) => {
   const headers = cors(req);
+  if (!checkoutOriginAllowed(req)) {
+    return json({ error: "Checkout origin is not configured or permitted" }, 403, headers);
+  }
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
   try {
@@ -46,7 +51,7 @@ serve(async (req) => {
     }
     const amount = paise(order.total);
     if (order.currency !== "INR") throw new PaymentError(409, "Unsupported order currency");
-    const keyId = env("RAZORPAY_KEY_ID");
+    const keyId = paymentKeyId();
     const secret = env("RAZORPAY_KEY_SECRET");
     const { data: existing, error: existingError } = await db
       .from("payments")

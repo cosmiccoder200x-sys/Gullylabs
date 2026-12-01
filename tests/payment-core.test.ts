@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import {
+  allowedCheckoutOrigin,
   assertEvidence,
+  assertPaymentMode,
   evidence,
   paise,
   PaymentError,
@@ -141,4 +143,22 @@ test("order.paid requires matching captured payment evidence", async () => {
   });
   await assert.rejects(processWebhook(bad, badSig, secret, settle), status(409));
   assert.equal(writes, 1);
+});
+
+test("checkout origins are exact, configured, and do not allow arbitrary subdomains", () => {
+  const allowed = "https://gullylab.vercel.app,http://localhost:3000";
+  assert.equal(allowedCheckoutOrigin("https://gullylab.vercel.app", allowed), true);
+  assert.equal(allowedCheckoutOrigin("http://localhost:3000", allowed), true);
+  assert.equal(allowedCheckoutOrigin("https://gullylab.vercel.app.evil.example", allowed), false);
+  assert.equal(allowedCheckoutOrigin("https://other.vercel.app", allowed), false);
+  assert.equal(allowedCheckoutOrigin("https://gullylab.vercel.app", undefined), false);
+  assert.equal(allowedCheckoutOrigin("https://gullylab.vercel.app", "*"), false);
+});
+
+test("payment mode defaults to test and rejects accidental live keys", () => {
+  assert.doesNotThrow(() => assertPaymentMode("rzp_test_example", undefined));
+  assert.doesNotThrow(() => assertPaymentMode("rzp_live_example", "live"));
+  assert.throws(() => assertPaymentMode("rzp_live_example", undefined), status(503));
+  assert.throws(() => assertPaymentMode("rzp_test_example", "live"), status(503));
+  assert.throws(() => assertPaymentMode("rzp_test_example", "invalid"), status(503));
 });

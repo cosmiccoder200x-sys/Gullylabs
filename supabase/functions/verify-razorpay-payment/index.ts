@@ -2,10 +2,12 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import {
   authenticated,
   body,
+  checkoutOriginAllowed,
   cors,
   env,
   failure,
   json,
+  paymentKeyId,
   service,
   settle,
 } from "../_shared/payment-http.ts";
@@ -23,6 +25,9 @@ import {
 
 serve(async (req) => {
   const headers = cors(req);
+  if (!checkoutOriginAllowed(req)) {
+    return json({ error: "Checkout origin is not configured or permitted" }, 403, headers);
+  }
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
   try {
@@ -64,7 +69,7 @@ serve(async (req) => {
     }
     const providerPayment = await providerJson(
       "/payments/" + paymentId,
-      env("RAZORPAY_KEY_ID"),
+      paymentKeyId(),
       secret,
     );
     const captured = evidence(providerPayment, "captured");
