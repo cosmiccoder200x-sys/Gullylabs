@@ -68,21 +68,21 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         )}
       </Link>
       <button
-          aria-label="Add to wishlist"
-          onClick={(e) => {
-            e.preventDefault();
-            toggleWish.mutate({ product_id: product.id });
-          }}
-          className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border bg-card text-brand shadow-sm transition hover:bg-brand-soft"
-        >
-          <Heart className="size-4" />
+        aria-label="Add to wishlist"
+        onClick={(e) => {
+          e.preventDefault();
+          toggleWish.mutate({ product_id: product.id });
+        }}
+        className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border bg-card text-brand shadow-sm transition hover:bg-brand-soft"
+      >
+        <Heart className="size-4" />
       </button>
       {product.review_count > 0 ? (
-      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Star className="size-3 fill-offer text-offer" />
-        <span className="font-semibold text-foreground">{product.rating.toFixed(1)}</span>
-        <span>({product.review_count})</span>
-      </div>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Star className="size-3 fill-offer text-offer" />
+          <span className="font-semibold text-foreground">{product.rating.toFixed(1)}</span>
+          <span>({product.review_count})</span>
+        </div>
       ) : (
         <p className="text-xs text-muted-foreground">No reviews yet</p>
       )}
@@ -100,7 +100,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <div className="flex flex-wrap items-baseline gap-1.5">
-          <span className="font-display text-lg font-semibold tabular-nums">{formatINR(product.price)}</span>
+          <span className="font-display text-lg font-semibold tabular-nums">
+            {formatINR(product.price)}
+          </span>
           {product.mrp && product.mrp > product.price && (
             <span className="text-xs text-muted-foreground line-through">
               {formatINR(product.mrp)}

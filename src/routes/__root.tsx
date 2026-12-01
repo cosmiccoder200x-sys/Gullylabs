@@ -233,7 +233,9 @@ function ModeLayout() {
               Gully<span className="text-brand">labs</span> Digital
             </Link>
             <Link to="/digital">Explore</Link>
-            <Link to="/account" hash="downloads">Account & downloads</Link>
+            <Link to="/account" hash="downloads">
+              Account & downloads
+            </Link>
             <Link to="/admin">Admin</Link>
             <ThemeToggle />
           </nav>

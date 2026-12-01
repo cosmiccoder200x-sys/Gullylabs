@@ -55,7 +55,12 @@ export function ProductImageGallery({
             }`}
           >
             <div className="relative h-16 w-16">
-              <video src={item.url} muted preload="metadata" className="h-full w-full rounded-lg object-cover" />
+              <video
+                src={item.url}
+                muted
+                preload="metadata"
+                className="h-full w-full rounded-lg object-cover"
+              />
               <div className="absolute inset-0 grid place-items-center rounded-lg bg-black/40">
                 <div className="size-8 rounded-full bg-white/90 flex items-center justify-center">
                   <svg className="size-4 fill-black ml-0.5" viewBox="0 0 24 24">

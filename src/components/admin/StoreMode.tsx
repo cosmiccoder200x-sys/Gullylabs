@@ -14,7 +14,12 @@ export function StoreMode() {
   const ready = !mode.isError && !!mode.data;
   const save = async () => {
     if (!value || busy || !ready) return;
-    if (!window.confirm("Switch the storefront to " + value + " mode? Existing orders and downloads are preserved.")) return;
+    if (
+      !window.confirm(
+        "Switch the storefront to " + value + " mode? Existing orders and downloads are preserved.",
+      )
+    )
+      return;
     setBusy(true);
     try {
       const { data, error } = await supabase
@@ -42,12 +47,16 @@ export function StoreMode() {
       </p>
       {mode.isError && (
         <p className="text-destructive">
-          Database setup is incomplete or unavailable. The mode switch is disabled until it is ready.
+          Database setup is incomplete or unavailable. The mode switch is disabled until it is
+          ready.
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-3">
         {(["digital", "physical", "hybrid"] as const).map((option) => (
-          <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-4 ${value === option ? "border-brand bg-brand-soft" : "bg-card"}`}>
+          <label
+            key={option}
+            className={`flex cursor-pointer items-start gap-2 rounded-xl border p-4 ${value === option ? "border-brand bg-brand-soft" : "bg-card"}`}
+          >
             <input
               type="radio"
               name="selling-mode"

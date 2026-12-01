@@ -38,7 +38,11 @@ export function AdminDashboard() {
   const [range, setRange] = useState("30d");
   const { from } = useMemo(() => rangeFor(range), [range]);
 
-  const { data: orders, isError, refetch } = useQuery({
+  const {
+    data: orders,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["dashboard-orders", from],
     queryFn: async () => {
       let q = supabase
@@ -112,8 +116,27 @@ export function AdminDashboard() {
     };
   }, [orders]);
 
-  if (isError) return <div className="premium-surface space-y-3 p-6" role="alert"><p>Could not load dashboard.</p><button className="text-brand underline" onClick={() => void refetch()}>Retry</button></div>;
-  if (!orders) return <div role="status" aria-label="Loading dashboard" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />)}</div>;
+  if (isError)
+    return (
+      <div className="premium-surface space-y-3 p-6" role="alert">
+        <p>Could not load dashboard.</p>
+        <button className="text-brand underline" onClick={() => void refetch()}>
+          Retry
+        </button>
+      </div>
+    );
+  if (!orders)
+    return (
+      <div
+        role="status"
+        aria-label="Loading dashboard"
+        className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
+        ))}
+      </div>
+    );
 
   return (
     <div className="mt-6 space-y-6">

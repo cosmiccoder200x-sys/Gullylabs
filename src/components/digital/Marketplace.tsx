@@ -48,7 +48,9 @@ export function Marketplace() {
             </a>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/account" hash="downloads">My library</Link>
+            <Link to="/account" hash="downloads">
+              My library
+            </Link>
           </Button>
         </div>
       </section>
@@ -98,7 +100,11 @@ export function Marketplace() {
           ))}
         </div>
         {catalog.isPending && (
-          <div role="status" aria-label="Loading catalogue" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            role="status"
+            aria-label="Loading catalogue"
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {Array.from({ length: 6 }, (_, i) => (
               <div key={i} className="premium-surface animate-pulse p-4">
                 <div className="aspect-[16/10] rounded-xl bg-muted" />
@@ -131,7 +137,12 @@ export function Marketplace() {
             >
               <div className="grid aspect-[16/10] place-items-center overflow-hidden bg-muted">
                 {p.cover_url ? (
-                  <img src={p.cover_url} alt={p.title} loading="lazy" className="h-full w-full object-cover" />
+                  <img
+                    src={p.cover_url}
+                    alt={p.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <Layers3 className="size-14 text-muted-foreground" />
                 )}

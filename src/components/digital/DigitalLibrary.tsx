@@ -52,7 +52,9 @@ export function DigitalLibrary() {
       setBusy(null);
     }
   };
-  const filtered = (orders.data ?? []).filter((o) => o.title.toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = (orders.data ?? []).filter((o) =>
+    o.title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   return (
     <div className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -79,9 +81,30 @@ export function DigitalLibrary() {
           <RefreshCw className="mr-2 size-4" /> Refresh payments
         </Button>
       </div>
-      <label className="block text-sm font-medium">Search your library<input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search purchases" className="mt-2 block w-full max-w-sm rounded-xl border bg-card px-3 py-2" /></label>
-      {orders.isPending && <div role="status" aria-label="Loading purchases" className="space-y-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-muted" />)}</div>}
-      {orders.isError && <div className="premium-surface space-y-3 p-6" role="alert"><p>Could not load purchases. The database may still need setup.</p><Button variant="outline" onClick={() => void orders.refetch()}>Retry</Button></div>}
+      <label className="block text-sm font-medium">
+        Search your library
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search purchases"
+          className="mt-2 block w-full max-w-sm rounded-xl border bg-card px-3 py-2"
+        />
+      </label>
+      {orders.isPending && (
+        <div role="status" aria-label="Loading purchases" className="space-y-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-2xl bg-muted" />
+          ))}
+        </div>
+      )}
+      {orders.isError && (
+        <div className="premium-surface space-y-3 p-6" role="alert">
+          <p>Could not load purchases. The database may still need setup.</p>
+          <Button variant="outline" onClick={() => void orders.refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
       {orders.isSuccess && !orders.data.length && (
         <div className="rounded-2xl border p-10 text-center text-muted-foreground">
           <Library className="mx-auto mb-3 size-9 text-brand" />
@@ -89,7 +112,9 @@ export function DigitalLibrary() {
         </div>
       )}
       <div className="space-y-3">
-        {orders.isSuccess && !!orders.data.length && !filtered.length && <p className="text-sm text-muted-foreground">No purchases match your search.</p>}
+        {orders.isSuccess && !!orders.data.length && !filtered.length && (
+          <p className="text-sm text-muted-foreground">No purchases match your search.</p>
+        )}
         {filtered.map((o) => (
           <div
             key={o.id}
@@ -101,10 +126,15 @@ export function DigitalLibrary() {
               <p className="text-sm text-muted-foreground">
                 {rupees(o.amount_paise)} · {o.status} · {o.mode}
               </p>
-              {o.status === "paid" && <p className="break-all text-xs text-muted-foreground">{o.filename}</p>}
+              {o.status === "paid" && (
+                <p className="break-all text-xs text-muted-foreground">{o.filename}</p>
+              )}
             </div>
             {o.status !== "refunded" && (
-              <Button disabled={!!busy || mode.isError || mode.data !== o.mode} onClick={() => void act(o)}>
+              <Button
+                disabled={!!busy || mode.isError || mode.data !== o.mode}
+                onClick={() => void act(o)}
+              >
                 {o.status === "paid" && <Download className="mr-2 size-4" />}
                 {busy === o.id
                   ? "Please wait…"
