@@ -189,6 +189,7 @@ function Account() {
         }
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
+        if (!token) throw new Error("Sign in again to continue payment");
         const res = await fetch(
           `${SUPABASE_URL}/functions/v1/create-razorpay-order`,
           {
@@ -240,8 +241,10 @@ function Account() {
               qc.invalidateQueries({ queryKey: ["orders"] });
               toast.success("Payment successful!");
             } catch {
-              toast.success("Payment received. Status will update shortly.");
+              toast.info("Payment is not yet confirmed. Check your order status before retrying.");
               qc.invalidateQueries({ queryKey: ["orders"] });
+            } finally {
+              setRetryingId(null);
             }
           },
           prefill: { email: user?.email ?? "" },
@@ -260,6 +263,7 @@ function Account() {
         rzp.open();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Retry failed");
+        qc.invalidateQueries({ queryKey: ["orders"] });
         setRetryingId(null);
       }
     },

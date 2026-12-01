@@ -3,12 +3,12 @@
 -- =========================================================
 
 -- Create the product-images bucket if it doesn't exist
-INSERT INTO storage.buckets (id, name, public, owner, created_at, updated_at)
-VALUES ('product-images', 'product-images', true, 'postgres', now(), now())
+INSERT INTO storage.buckets (id, name, public, created_at, updated_at)
+VALUES ('product-images', 'product-images', true, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 -- Enable RLS on storage.objects for product-images bucket
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- Supabase Storage manages RLS on storage.objects.
 
 -- Public read access to product-images bucket
 CREATE POLICY "Public read product images"

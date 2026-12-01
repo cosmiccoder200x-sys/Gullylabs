@@ -129,6 +129,7 @@ COMMENT ON TABLE public.order_notifications IS 'Notification events: configure p
 CREATE INDEX IF NOT EXISTS idx_orders_shipped_at ON public.orders(shipped_at) WHERE shipped_at IS NOT NULL;
 
 -- Update lookup_order to include shipped/delivered info for tracking
+DROP FUNCTION IF EXISTS public.lookup_order(UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.lookup_order(_order_id UUID, _email TEXT)
 RETURNS TABLE (
   id UUID, order_number TEXT, status TEXT, total NUMERIC, created_at TIMESTAMPTZ,
@@ -147,6 +148,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WHERE o.id = _order_id AND lower(o.customer_email) = lower(_email)
   LIMIT 1;
 $$;
+DROP FUNCTION IF EXISTS public.lookup_order(TEXT, TEXT);
 CREATE OR REPLACE FUNCTION public.lookup_order(_order_number TEXT, _email TEXT)
 RETURNS TABLE (
   id UUID, order_number TEXT, status TEXT, total NUMERIC, created_at TIMESTAMPTZ,
@@ -165,5 +167,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WHERE o.order_number = _order_number AND lower(o.customer_email) = lower(_email)
   LIMIT 1;
 $$;
+REVOKE EXECUTE ON FUNCTION public.lookup_order(UUID, TEXT), public.lookup_order(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lookup_order(UUID, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lookup_order(TEXT, TEXT) TO anon, authenticated;
