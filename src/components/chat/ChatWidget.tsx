@@ -1,96 +1,84 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-store";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, X, MessageCircle, User } from "lucide-react";
+import { Send, X, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-
-interface ChatMessage {
-  id: string;
-  message: string;
-  sender_type: string;
-  created_at: string;
-}
 
 export function ChatWidget() {
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  return user ? <CustomerChat key={user.id} userId={user.id} /> : null;
+}
 
-  const { data: msgs } = useQuery({
-    queryKey: ["chat-messages"],
-    enabled: !!user && open,
+function CustomerChat({ userId }: { userId: string }) {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const qc = useQueryClient();
+
+  const {
+    data: messages = [],
+    isError,
+    isLoading,
+  } = useQuery({
+    queryKey: ["chat-messages", userId],
+    enabled: open,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("chat_messages")
         .select("*")
-        .order("created_at", { ascending: true })
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
         .limit(50);
-      return (data ?? []) as ChatMessage[];
+      if (error) throw error;
+      return (data ?? []).reverse();
     },
   });
 
   useEffect(() => {
-    if (msgs) setMessages(msgs);
-  }, [msgs]);
-
-  // Real-time subscription
-  useEffect(() => {
     if (!open) return;
     const channel = supabase
-      .channel("chat-messages")
+      .channel(`chat-messages-${userId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "chat_messages" },
-        (payload) => {
-          setMessages((prev) => [...prev, payload.new as ChatMessage]);
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["chat-messages", userId] });
         },
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
-  }, [open]);
+  }, [open, qc, userId]);
 
   const sendMessage = useMutation({
-    mutationFn: async () => {
-      if (!input.trim()) return;
+    mutationFn: async (message: string) => {
       const { error } = await supabase.from("chat_messages").insert({
-        user_id: user!.id,
-        message: input.trim(),
+        user_id: userId,
+        message,
         sender_type: "customer",
       });
       if (error) throw error;
-      setInput("");
     },
-    onSuccess: () => {
-      setTimeout(() => {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: "agent-" + Date.now(),
-            message: "Thank you for your message. Our support team will respond shortly.",
-            sender_type: "agent",
-            created_at: new Date().toISOString(),
-          },
-        ]);
-      }, 2000);
+    onSuccess: (_, message) => {
+      setInput((current) => (current.trim() === message ? "" : current));
+      void qc.invalidateQueries({ queryKey: ["chat-messages", userId] });
       toast.success("Message sent!");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("Could not send your message. Please try again."),
   });
 
   const send = () => {
-    if (input.trim()) sendMessage.mutate();
+    if (input.trim() && !sendMessage.isPending) sendMessage.mutate(input.trim());
   };
-
-  if (!user) return null;
 
   return (
     <>
@@ -115,10 +103,12 @@ export function ChatWidget() {
               <X className="size-4" />
             </button>
           </div>
-          <ScrollArea ref={scrollRef} className="flex-1 p-4 space-y-3 overflow-y-auto">
-            {messages.length === 0 && (
+          <ScrollArea className="flex-1 p-4 space-y-3 overflow-y-auto">
+            {isError && <p className="text-sm text-destructive">Could not load messages.</p>}
+            {isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
+            {!isLoading && !isError && messages.length === 0 && (
               <p className="text-xs text-muted-foreground text-center py-4">
-                Chat with our support team. We usually respond within minutes.
+                Send a message to our support team.
               </p>
             )}
             {messages.map((msg) => (
