@@ -9,7 +9,8 @@ export function env(name: string): string {
 
 export function cors(req: Request): Record<string, string> {
   const allowed = (Deno.env.get("ALLOWED_ORIGIN") || "https://gullygadget.com")
-    .split(",").map((origin) => origin.trim());
+    .split(",")
+    .map((origin) => origin.trim());
   const origin = req.headers.get("Origin") || "";
   return {
     "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
@@ -21,7 +22,8 @@ export function cors(req: Request): Record<string, string> {
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
-    status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    status,
+    headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -50,14 +52,27 @@ export async function authenticated(req: Request) {
 }
 
 export async function body(req: Request): Promise<unknown> {
-  try { return await req.json(); } catch { throw new PaymentError(400, "Invalid JSON"); }
+  try {
+    return await req.json();
+  } catch {
+    throw new PaymentError(400, "Invalid JSON");
+  }
 }
 
-export async function settle(db: ReturnType<typeof service>, p: Evidence, orderId?: string, userId?: string) {
+export async function settle(
+  db: ReturnType<typeof service>,
+  p: Evidence,
+  orderId?: string,
+  userId?: string,
+) {
   const { data, error } = await db.rpc("settle_razorpay_payment", {
-    p_provider_order_id: p.orderId, p_provider_payment_id: p.paymentId,
-    p_amount_paise: p.amount, p_currency: p.currency, p_payment_state: p.state,
-    p_order_id: orderId ?? null, p_user_id: userId ?? null,
+    p_provider_order_id: p.orderId,
+    p_provider_payment_id: p.paymentId,
+    p_amount_paise: p.amount,
+    p_currency: p.currency,
+    p_payment_state: p.state,
+    p_order_id: orderId ?? null,
+    p_user_id: userId ?? null,
   });
   if (error || !data) throw new PaymentError(503, "Payment persistence failed; retry");
   return data;

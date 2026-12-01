@@ -2,28 +2,56 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import {
-  assertEvidence, evidence, paise, PaymentError, processWebhook, providerJson, verifyHmac,
+  assertEvidence,
+  evidence,
+  paise,
+  PaymentError,
+  processWebhook,
+  providerJson,
+  verifyHmac,
 } from "../supabase/functions/_shared/payment-core.ts";
 
 const secret = "unit-test-only-not-a-real-secret";
 const payment = {
-  id: "pay_test123", order_id: "order_test123", amount: 149900,
-  currency: "INR", status: "captured", captured: true,
+  id: "pay_test123",
+  order_id: "order_test123",
+  amount: 149900,
+  currency: "INR",
+  status: "captured",
+  captured: true,
 };
-const expected = { orderId: payment.order_id, paymentId: payment.id, amount: payment.amount, currency: "INR" };
+const expected = {
+  orderId: payment.order_id,
+  paymentId: payment.id,
+  amount: payment.amount,
+  currency: "INR",
+};
 const signed = (payload: unknown) => {
   const raw = JSON.stringify(payload);
   return [raw, createHmac("sha256", secret).update(raw).digest("hex")] as const;
 };
-const capturedEvent = (p = payment) => ({ event: "payment.captured", payload: { payment: { entity: p } } });
-const status = (n: number) => (error: unknown) => error instanceof PaymentError && error.status === n;
+const capturedEvent = (p = payment) => ({
+  event: "payment.captured",
+  payload: { payment: { entity: p } },
+});
+const status = (n: number) => (error: unknown) =>
+  error instanceof PaymentError && error.status === n;
 
 test("captured payment must match all trusted order fields", () => {
   assert.doesNotThrow(() => assertEvidence(evidence(payment, "captured"), expected));
-  assert.throws(() => assertEvidence(evidence({ ...payment, amount: 1 }, "captured"), expected), status(409));
+  assert.throws(
+    () => assertEvidence(evidence({ ...payment, amount: 1 }, "captured"), expected),
+    status(409),
+  );
   assert.throws(() => evidence({ ...payment, currency: "USD" }, "captured"), status(409));
-  assert.throws(() => assertEvidence(evidence({ ...payment, order_id: "order_other" }, "captured"), expected), status(409));
-  assert.throws(() => assertEvidence(evidence({ ...payment, id: "pay_other" }, "captured"), expected), status(409));
+  assert.throws(
+    () => assertEvidence(evidence({ ...payment, order_id: "order_other" }, "captured"), expected),
+    status(409),
+  );
+  assert.throws(
+    () => assertEvidence(evidence({ ...payment, id: "pay_other" }, "captured"), expected),
+    status(409),
+  );
 });
 
 test("authorized-only, missing amount, invalid capture and failed status cannot settle as paid", () => {
@@ -33,7 +61,8 @@ test("authorized-only, missing amount, invalid capture and failed status cannot 
     { ...payment, status: "failed" },
     { ...payment, amount: undefined },
     { ...payment, amount: "149900" },
-  ]) assert.throws(() => evidence(p, "captured"), status(409));
+  ])
+    assert.throws(() => evidence(p, "captured"), status(409));
 });
 
 test("paise conversion rejects invalid amounts", () => {
@@ -52,19 +81,28 @@ test("provider fetch fails closed on HTTP failure, malformed JSON or transport f
   const mocks = [
     async () => new Response("error", { status: 500 }),
     async () => new Response("not-json"),
-    async () => { throw new Error("network down"); },
+    async () => {
+      throw new Error("network down");
+    },
   ];
   for (const request of mocks) {
-    await assert.rejects(providerJson("/payments/pay_test123", "test-key", secret, {}, request), status(503));
+    await assert.rejects(
+      providerJson("/payments/pay_test123", "test-key", secret, {}, request),
+      status(503),
+    );
   }
 });
 
 test("webhook invalid signature and authorized-only payment never reach settlement", async () => {
   let writes = 0;
-  const settle = async () => { writes++; };
+  const settle = async () => {
+    writes++;
+  };
   const [raw] = signed(capturedEvent());
   await assert.rejects(processWebhook(raw, "00".repeat(32), secret, settle), status(400));
-  const [authorized, sig] = signed(capturedEvent({ ...payment, status: "authorized", captured: false }));
+  const [authorized, sig] = signed(
+    capturedEvent({ ...payment, status: "authorized", captured: false }),
+  );
   await assert.rejects(processWebhook(authorized, sig, secret, settle), status(409));
   assert.equal(writes, 0);
 });
@@ -88,11 +126,19 @@ test("webhook persistence errors are retryable; duplicates call the idempotent s
 
 test("order.paid requires matching captured payment evidence", async () => {
   let writes = 0;
-  const settle = async () => { writes++; };
+  const settle = async () => {
+    writes++;
+  };
   const order = { id: payment.order_id, status: "paid", amount: payment.amount, currency: "INR" };
-  const [valid, goodSig] = signed({ event: "order.paid", payload: { order: { entity: order }, payment: { entity: payment } } });
+  const [valid, goodSig] = signed({
+    event: "order.paid",
+    payload: { order: { entity: order }, payment: { entity: payment } },
+  });
   await processWebhook(valid, goodSig, secret, settle);
-  const [bad, badSig] = signed({ event: "order.paid", payload: { order: { entity: { ...order, amount: 1 } }, payment: { entity: payment } } });
+  const [bad, badSig] = signed({
+    event: "order.paid",
+    payload: { order: { entity: { ...order, amount: 1 } }, payment: { entity: payment } },
+  });
   await assert.rejects(processWebhook(bad, badSig, secret, settle), status(409));
   assert.equal(writes, 1);
 });

@@ -1,7 +1,10 @@
 // Provider evidence and webhook processing, shared by the Edge Functions.
 // No credentials or database client in this module; dependencies can be mocked.
 export class PaymentError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -29,7 +32,10 @@ export function providerId(value: unknown, kind: "order" | "pay"): string {
 }
 
 export function uuid(value: unknown): string {
-  if (typeof value !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value)) {
+  if (
+    typeof value !== "string" ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value)
+  ) {
     throw new PaymentError(400, "Invalid internal order identifier");
   }
   return value;
@@ -38,19 +44,33 @@ export function uuid(value: unknown): string {
 export function paise(total: unknown): number {
   const n = Number(total);
   const amount = Math.round(n * 100);
-  if (total == null || !Number.isFinite(n) || !Number.isSafeInteger(amount) || amount <= 0 ||
-      Math.abs(n * 100 - amount) > 0.00001) {
+  if (
+    total == null ||
+    !Number.isFinite(n) ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    Math.abs(n * 100 - amount) > 0.00001
+  ) {
     throw new PaymentError(409, "Invalid order total");
   }
   return amount;
 }
 
-export async function verifyHmac(body: string, signature: unknown, secret: string): Promise<boolean> {
+export async function verifyHmac(
+  body: string,
+  signature: unknown,
+  secret: string,
+): Promise<boolean> {
   if (!secret || typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) return false;
   const bytes = Uint8Array.from(signature.match(/../g)!, (hex) => parseInt(hex, 16));
   const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
   return crypto.subtle.verify("HMAC", key, bytes, encoder.encode(body));
 }
 
@@ -61,23 +81,44 @@ export function evidence(value: unknown, state: Evidence["state"]): Evidence {
   if (p.status !== state || (state === "captured" && p.captured === false)) {
     throw new PaymentError(409, "Payment is not in the required state");
   }
-  if (typeof p.amount !== "number" || !Number.isSafeInteger(p.amount) || p.amount <= 0 || p.currency !== "INR") {
+  if (
+    typeof p.amount !== "number" ||
+    !Number.isSafeInteger(p.amount) ||
+    p.amount <= 0 ||
+    p.currency !== "INR"
+  ) {
     throw new PaymentError(409, "Invalid payment amount or currency");
   }
   return { orderId, paymentId, amount: p.amount, currency: p.currency, state };
 }
 
-export function assertEvidence(e: Evidence, expected: {
-  orderId: string; paymentId: string; amount: number; currency: string;
-}): void {
-  if (e.orderId !== expected.orderId || e.paymentId !== expected.paymentId ||
-      e.amount !== expected.amount || e.currency !== expected.currency || e.state !== "captured") {
+export function assertEvidence(
+  e: Evidence,
+  expected: {
+    orderId: string;
+    paymentId: string;
+    amount: number;
+    currency: string;
+  },
+): void {
+  if (
+    e.orderId !== expected.orderId ||
+    e.paymentId !== expected.paymentId ||
+    e.amount !== expected.amount ||
+    e.currency !== expected.currency ||
+    e.state !== "captured"
+  ) {
     throw new PaymentError(409, "Payment does not match this order");
   }
 }
 
-export async function providerJson(path: string, keyId: string, secret: string,
-  init: RequestInit = {}, request: typeof fetch = fetch): Promise<Record<string, unknown>> {
+export async function providerJson(
+  path: string,
+  keyId: string,
+  secret: string,
+  init: RequestInit = {},
+  request: typeof fetch = fetch,
+): Promise<Record<string, unknown>> {
   if (!keyId || !secret) throw new PaymentError(503, "Payment provider is not configured");
   try {
     const response = await request("https://api.razorpay.com/v1" + path, {
@@ -96,7 +137,9 @@ export async function providerJson(path: string, keyId: string, secret: string,
 }
 
 export async function processWebhook(
-  raw: string, signature: string | null, secret: string,
+  raw: string,
+  signature: string | null,
+  secret: string,
   settle: (payment: Evidence) => Promise<unknown>,
 ): Promise<void> {
   if (!secret) throw new PaymentError(503, "Webhook not configured");
@@ -109,11 +152,18 @@ export async function processWebhook(
   }
   if (!["payment.captured", "payment.failed", "order.paid"].includes(String(event.event))) return;
   const payload = record(event.payload);
-  const payment = evidence(record(payload.payment).entity, event.event === "payment.failed" ? "failed" : "captured");
+  const payment = evidence(
+    record(payload.payment).entity,
+    event.event === "payment.failed" ? "failed" : "captured",
+  );
   if (event.event === "order.paid") {
     const order = record(record(payload.order).entity);
-    if (order.id !== payment.orderId || order.status !== "paid" ||
-        order.amount !== payment.amount || order.currency !== payment.currency) {
+    if (
+      order.id !== payment.orderId ||
+      order.status !== "paid" ||
+      order.amount !== payment.amount ||
+      order.currency !== payment.currency
+    ) {
       throw new PaymentError(409, "Order webhook does not match captured payment");
     }
   }
