@@ -372,8 +372,12 @@ function Checkout() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <h1 className="mb-8 font-display text-4xl uppercase">Checkout</h1>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <p className="premium-eyebrow">Cart / Checkout</p>
+      <h1 className="mb-2 mt-2 font-display text-3xl sm:text-4xl">Checkout</h1>
+      <p className="mb-6 text-sm text-muted-foreground">
+        Review delivery, payment and order details before placing your order.
+      </p>
 
       {hasValidationErrors && (
         <div className="mb-6 p-4 rounded-xl bg-destructive/10 text-destructive text-sm">
@@ -382,11 +386,14 @@ function Checkout() {
         </div>
       )}
 
-      <form onSubmit={place} className="grid gap-6 sm:grid-cols-[1fr_360px]">
+      <form
+        onSubmit={place}
+        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]"
+      >
         <div className="space-y-6">
           {/* Shipping Address */}
-          <div className="rounded-3xl bg-white p-6 ring-1 ring-brand/5">
-            <h2 className="font-display text-xl uppercase mb-4">Shipping Address</h2>
+          <div className="premium-surface p-4 sm:p-6">
+            <h2 className="font-display text-xl mb-4">Shipping Address</h2>
 
             {/* Saved Addresses */}
             {savedAddresses && savedAddresses.length > 0 && (
@@ -444,9 +451,7 @@ function Checkout() {
                     <div className="w-full border-t border-border" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-white px-2 text-muted-foreground">
-                      or enter new address
-                    </span>
+                    <span className="bg-card px-2 text-muted-foreground">or enter new address</span>
                   </div>
                 </div>
               </div>
@@ -513,8 +518,8 @@ function Checkout() {
           </div>
 
           {/* Payment Method */}
-          <div className="rounded-3xl bg-white p-6 ring-1 ring-brand/5">
-            <h2 className="font-display text-xl uppercase mb-4">Payment Method</h2>
+          <div className="premium-surface p-4 sm:p-6">
+            <h2 className="font-display text-xl mb-4">Payment Method</h2>
             <RadioGroup
               value={paymentMethod}
               onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}
@@ -559,8 +564,8 @@ function Checkout() {
         </div>
 
         {/* Order Summary */}
-        <aside className="rounded-3xl bg-white p-6 ring-1 ring-brand/5 h-fit sm:sticky sm:top-24">
-          <h3 className="font-display text-xl uppercase">Summary</h3>
+        <aside className="premium-surface p-4 sm:p-6 h-fit lg:sticky lg:top-32">
+          <h3 className="font-display text-xl">Summary</h3>
           {/* Coupon */}
           <div className="rounded-2xl border border-border p-3">
             <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
@@ -648,7 +653,7 @@ function Checkout() {
             type="submit"
             disabled={busy || hasValidationErrors || isEmptyCart}
             size="lg"
-            className="w-full rounded-full bg-brand font-bold uppercase tracking-tighter hover:bg-accent-cyan mt-4"
+            className="mt-4 w-full rounded-full bg-brand font-semibold hover:bg-brand/90"
           >
             {busy ? (
               <>

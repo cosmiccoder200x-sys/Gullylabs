@@ -23,7 +23,7 @@ export type ProductCardData = {
 
 export function ProductCardSkeleton() {
   return (
-    <div className="flex flex-col animate-pulse">
+    <div className="premium-surface flex flex-col animate-pulse p-3">
       <div className="mb-4 aspect-[4/5] rounded-3xl bg-secondary" />
       <div className="h-3 w-16 bg-secondary rounded mb-1" />
       <div className="h-4 w-3/4 bg-secondary rounded mb-1" />
@@ -42,22 +42,22 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const off = discountPct(product.price, product.mrp);
 
   return (
-    <div className="group flex flex-col">
+    <div className="premium-surface group relative flex min-w-0 flex-col p-2 sm:p-3">
       <Link
         to="/products/$slug"
         params={{ slug: product.slug }}
-        className="relative mb-4 block aspect-[4/5] overflow-hidden rounded-3xl bg-background ring-1 ring-brand/5"
+        className="relative mb-3 block aspect-square overflow-hidden rounded-xl bg-muted"
       >
-        <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+        <div className="absolute inset-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105">
           <ProductTile name={product.name} imageUrl={product.image_url} />
         </div>
         {product.badge && (
-          <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-widest shadow-sm">
+          <span className="absolute left-2 top-2 rounded-full bg-card text-card-foreground px-3 py-1 text-[10px] font-bold uppercase tracking-widest shadow-sm">
             {product.badge}
           </span>
         )}
         {product.stock === 0 && (
-          <span className="absolute bottom-4 left-4 rounded-full bg-destructive px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-destructive-foreground shadow-sm">
+          <span className="absolute bottom-2 left-2 rounded-full bg-destructive px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-destructive-foreground shadow-sm">
             Out of stock
           </span>
         )}
@@ -66,26 +66,30 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             Only {product.stock} left
           </span>
         )}
-        <button
-          aria-label="Add to wishlist"
-          onClick={(e) => {
-            e.preventDefault();
-            toggleWish.mutate({ product_id: product.id });
-          }}
-          className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/90 text-brand shadow-sm transition hover:bg-white hover:text-offer"
-        >
-          <Heart className="size-4" />
-        </button>
       </Link>
-      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Star className="size-3 fill-offer text-offer" />
-        <span className="font-semibold text-foreground">{product.rating.toFixed(1)}</span>
-        <span>({product.review_count})</span>
-      </div>
+      <button
+        aria-label="Add to wishlist"
+        onClick={(e) => {
+          e.preventDefault();
+          toggleWish.mutate({ product_id: product.id });
+        }}
+        className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border bg-card text-brand shadow-sm transition hover:bg-brand-soft"
+      >
+        <Heart className="size-4" />
+      </button>
+      {product.review_count > 0 ? (
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Star className="size-3 fill-offer text-offer" />
+          <span className="font-semibold text-foreground">{product.rating.toFixed(1)}</span>
+          <span>({product.review_count})</span>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">No reviews yet</p>
+      )}
       <Link
         to="/products/$slug"
         params={{ slug: product.slug }}
-        className="mt-1 line-clamp-1 font-bold hover:text-accent-cyan"
+        className="mt-1 line-clamp-2 font-semibold hover:text-brand"
       >
         {product.name}
       </Link>
@@ -94,9 +98,11 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           {product.short_description}
         </p>
       )}
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <div className="flex items-baseline gap-2">
-          <span className="font-display text-xl italic">{formatINR(product.price)}</span>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+        <div className="flex flex-wrap items-baseline gap-1.5">
+          <span className="font-display text-lg font-semibold tabular-nums">
+            {formatINR(product.price)}
+          </span>
           {product.mrp && product.mrp > product.price && (
             <span className="text-xs text-muted-foreground line-through">
               {formatINR(product.mrp)}

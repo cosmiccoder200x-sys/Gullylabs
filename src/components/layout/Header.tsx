@@ -55,6 +55,22 @@ export function Header() {
     },
   });
 
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k" &&
+        inputRef.current?.offsetParent
+      ) {
+        event.preventDefault();
+        inputRef.current.focus();
+      }
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
+
   // Close suggestions on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -110,7 +126,7 @@ export function Header() {
             </Link>
           ))}
           <Link to="/products" className="font-semibold text-brand">
-            ₹999 Store
+            Shop all
           </Link>
         </nav>
 
@@ -124,8 +140,10 @@ export function Header() {
               setOpen(true);
             }}
             onFocus={() => q.trim().length > 1 && setOpen(true)}
+            aria-label="Search gadgets"
             placeholder="Search gadgets…"
-            className="rounded-full pl-9 pr-8"
+            aria-keyshortcuts="Control+K Meta+K"
+            className="rounded-full bg-card pl-9 pr-8"
           />
           {q && (
             <button

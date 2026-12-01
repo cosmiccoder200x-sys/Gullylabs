@@ -38,7 +38,11 @@ export function AdminDashboard() {
   const [range, setRange] = useState("30d");
   const { from } = useMemo(() => rangeFor(range), [range]);
 
-  const { data: orders } = useQuery({
+  const {
+    data: orders,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["dashboard-orders", from],
     queryFn: async () => {
       let q = supabase
@@ -47,7 +51,8 @@ export function AdminDashboard() {
           "total, status, payment_status, payment_method, fulfillment_status, created_at, user_id",
         );
       if (from) q = q.gte("created_at", from);
-      const { data } = await q.limit(2000);
+      const { data, error } = await q.limit(2000);
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -111,12 +116,32 @@ export function AdminDashboard() {
     };
   }, [orders]);
 
-  if (!orders) return <p className="mt-6 text-sm text-muted-foreground">Loading dashboard…</p>;
+  if (isError)
+    return (
+      <div className="premium-surface space-y-3 p-6" role="alert">
+        <p>Could not load dashboard.</p>
+        <button className="text-brand underline" onClick={() => void refetch()}>
+          Retry
+        </button>
+      </div>
+    );
+  if (!orders)
+    return (
+      <div
+        role="status"
+        aria-label="Loading dashboard"
+        className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
+        ))}
+      </div>
+    );
 
   return (
     <div className="mt-6 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display text-xl uppercase">Overview</h2>
+        <h2 className="font-display text-xl">Overview</h2>
         <Select value={range} onValueChange={setRange}>
           <SelectTrigger className="ml-auto w-40">
             <SelectValue />
@@ -132,19 +157,19 @@ export function AdminDashboard() {
       </div>
 
       {orders.length === 0 ? (
-        <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-border">
+        <div className="rounded-3xl bg-card p-8 text-center ring-1 ring-border">
           <p className="text-sm text-muted-foreground">No orders in this period.</p>
         </div>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metric
-              label="Gross order value"
+              label="Physical order value"
               value={formatINR(metrics.gross)}
               sub={`${metrics.total} orders`}
             />
             <Metric
-              label="Paid revenue"
+              label="Physical paid revenue"
               value={formatINR(metrics.paidRevenue)}
               sub={`${metrics.paidOrders} paid`}
               highlight
@@ -204,14 +229,14 @@ function Metric({
 }) {
   return (
     <div
-      className={`rounded-2xl p-4 ring-1 ${highlight ? "bg-brand text-brand-foreground ring-brand" : alert ? "bg-amber-50 ring-amber-200" : "bg-white ring-border"}`}
+      className={`rounded-2xl p-5 ring-1 ${highlight ? "bg-brand text-brand-foreground ring-brand" : alert ? "bg-amber-50 ring-amber-200" : "bg-card ring-border"}`}
     >
       <p
         className={`text-xs font-bold uppercase tracking-widest ${highlight ? "text-brand-foreground/80" : alert ? "text-amber-700" : "text-muted-foreground"}`}
       >
         {label}
       </p>
-      <p className="mt-1 font-display text-2xl">{value}</p>
+      <p className="mt-2 font-display text-2xl tabular-nums">{value}</p>
       {sub && (
         <p
           className={`text-xs ${highlight ? "text-brand-foreground/70" : "text-muted-foreground"}`}

@@ -19,7 +19,7 @@ export function ProductGrid({
 }) {
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <ProductCardSkeleton key={i} />
         ))}
@@ -34,7 +34,7 @@ export function ProductGrid({
           title="Failed to load products"
           message="Something went wrong while fetching products."
           onRetry={onRetry}
-          action={{ label: "Try again", to: window.location.pathname }}
+          action={onRetry ? undefined : { label: "Browse products", to: "/products" }}
         />
       </div>
     );
@@ -54,7 +54,7 @@ export function ProductGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}

@@ -29,12 +29,12 @@ export function Marketplace() {
       (p.title + " " + p.description).toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
-    <div className="mx-auto max-w-7xl px-5 pb-20 pt-12 sm:px-8">
-      <section className="overflow-hidden rounded-3xl border border-border bg-card p-8 sm:p-14">
+    <div className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-6">
+      <section className="premium-hero overflow-hidden rounded-3xl p-6 sm:p-14">
         <div className="mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs text-muted-foreground">
           <Layers3 className="size-4" /> Gullylabs Digital
         </div>
-        <h1 className="max-w-3xl font-display text-5xl leading-tight tracking-tight sm:text-7xl">
+        <h1 className="max-w-3xl font-display text-4xl leading-tight tracking-tight sm:text-6xl">
           Build better. <span className="text-brand">Learn faster.</span>
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -48,7 +48,9 @@ export function Marketplace() {
             </a>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/account">My library</Link>
+            <Link to="/account" hash="downloads">
+              My library
+            </Link>
           </Button>
         </div>
       </section>
@@ -89,6 +91,7 @@ export function Marketplace() {
             <Button
               key={c}
               size="sm"
+              aria-pressed={c === category}
               variant={c === category ? "default" : "outline"}
               onClick={() => setCategory(c)}
             >
@@ -96,9 +99,28 @@ export function Marketplace() {
             </Button>
           ))}
         </div>
-        {catalog.isPending && <p>Loading catalogue…</p>}
+        {catalog.isPending && (
+          <div
+            role="status"
+            aria-label="Loading catalogue"
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="premium-surface animate-pulse p-4">
+                <div className="aspect-[16/10] rounded-xl bg-muted" />
+                <div className="mt-4 h-4 w-3/4 rounded bg-muted" />
+                <div className="mt-3 h-3 w-1/3 rounded bg-muted" />
+              </div>
+            ))}
+          </div>
+        )}
         {catalog.isError && (
-          <p className="text-destructive">Catalogue unavailable. Try again later.</p>
+          <div className="premium-surface space-y-3 p-6" role="alert">
+            <p>Catalogue unavailable.</p>
+            <Button variant="outline" onClick={() => void catalog.refetch()}>
+              Try again
+            </Button>
+          </div>
         )}
         {catalog.isSuccess && !results.length && (
           <div className="rounded-2xl border p-12 text-center text-muted-foreground">
@@ -111,11 +133,16 @@ export function Marketplace() {
               key={p.id}
               to="/digital"
               search={{ product: p.slug }}
-              className="group overflow-hidden rounded-2xl border bg-card transition hover:border-brand"
+              className="premium-surface group overflow-hidden motion-safe:transition hover:border-brand/40"
             >
               <div className="grid aspect-[16/10] place-items-center overflow-hidden bg-muted">
                 {p.cover_url ? (
-                  <img src={p.cover_url} alt={p.title} className="h-full w-full object-cover" />
+                  <img
+                    src={p.cover_url}
+                    alt={p.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <Layers3 className="size-14 text-muted-foreground" />
                 )}

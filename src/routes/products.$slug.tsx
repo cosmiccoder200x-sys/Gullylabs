@@ -87,7 +87,12 @@ function ProductPage() {
   const qc = useQueryClient();
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
 
-  const { data: product, isLoading } = useQuery({
+  const {
+    data: product,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["product", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -169,7 +174,19 @@ function ProductPage() {
     );
   }
 
-  if (!product) return null;
+  if (isError || !product) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 p-8 text-center">
+        <h1 className="font-display text-2xl">Product unavailable</h1>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Try again
+        </Button>
+        <Button asChild variant="ghost">
+          <Link to="/products">Browse products</Link>
+        </Button>
+      </div>
+    );
+  }
 
   const selectedVariant = variants?.find((v) => v.id === selectedVariantId) ?? null;
   const displayPrice = selectedVariant?.price ?? product.price;
@@ -193,9 +210,26 @@ function ProductPage() {
   const specs = (product.specs ?? {}) as Record<string, string>;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-12">
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:py-12">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex flex-wrap gap-2 text-sm text-muted-foreground"
+      >
+        <Link to="/">Home</Link>
+        <span>/</span>
+        <Link to="/products">Products</Link>
+        <span>/</span>
+        <span className="text-foreground">{product.name}</span>
+      </nav>
       <div className="grid gap-8 lg:grid-cols-2">
-        <ProductImageGallery images={images} videos={videos} productName={product.name} />
+        <div className="self-start lg:sticky lg:top-32">
+          <ProductImageGallery
+            key={selectedVariantId ?? product.id}
+            images={images}
+            videos={videos}
+            productName={product.name}
+          />
+        </div>
 
         <div className="space-y-5">
           <div className="flex items-center justify-between">
@@ -205,19 +239,20 @@ function ProductPage() {
                   {product.badge}
                 </span>
               )}
-              <h1 className="font-display text-4xl uppercase">{product.name}</h1>
+              <h1 className="font-display text-3xl font-semibold sm:text-4xl">{product.name}</h1>
             </div>
             <SocialShare productName={product.name} productSlug={product.slug} />
           </div>
-          <div className="flex items-center gap-2 text-sm">
-            <div className="flex items-center gap-1">
-              <Star className="size-4 fill-offer text-offer" />
-              <span className="font-bold">{product.rating}</span>
+          {product.review_count > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-1">
+                <Star className="size-4 fill-offer text-offer" />
+                <span className="font-bold">{product.rating}</span>
+              </div>
+              <span className="text-muted-foreground">({product.review_count} reviews)</span>
             </div>
-            <span className="text-muted-foreground">({product.review_count} reviews)</span>
-          </div>
-
-          <p className="text-lg text-muted-foreground">{product.short_description}</p>
+          )}
+          <p className="text-base text-muted-foreground">{product.short_description}</p>
 
           {/* Variant Selector */}
           {variants && variants.length > 0 && (
@@ -241,7 +276,7 @@ function ProductPage() {
                       className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                         isSelected
                           ? "bg-brand text-brand-foreground ring-2 ring-brand"
-                          : "bg-white text-foreground ring-1 ring-border hover:ring-brand/50"
+                          : "bg-card text-foreground ring-1 ring-border hover:ring-brand/50"
                       } ${isOutOfStock ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       {label}
@@ -256,7 +291,9 @@ function ProductPage() {
           )}
 
           <div className="flex items-baseline gap-3">
-            <span className="font-display text-4xl italic">{formatINR(displayPrice)}</span>
+            <span className="font-display text-4xl font-semibold tabular-nums">
+              {formatINR(displayPrice)}
+            </span>
             {displayMrp && displayMrp > displayPrice && (
               <>
                 <span className="text-muted-foreground line-through">{formatINR(displayMrp)}</span>
@@ -266,12 +303,12 @@ function ProductPage() {
           </div>
 
           {displayStock > 0 ? (
-            <p className="text-sm font-bold text-success">In stock — ships in 24 hrs</p>
+            <p className="text-sm font-bold text-success">In stock</p>
           ) : (
             <p className="text-sm font-bold text-destructive">Out of stock</p>
           )}
 
-          <div className="flex gap-3 pt-2">
+          <div className="sticky bottom-0 z-30 flex flex-wrap gap-2 border-t bg-background/95 py-3 backdrop-blur-sm sm:static sm:border-0 sm:py-2">
             <Button
               size="lg"
               disabled={displayStock === 0 || addToCartWithVariant.isPending}
@@ -281,7 +318,7 @@ function ProductPage() {
                   variantId: selectedVariantId ?? undefined,
                 })
               }
-              className="flex-1 rounded-full bg-brand font-bold uppercase tracking-tighter hover:bg-accent-cyan"
+              className="flex-1 rounded-full bg-brand font-semibold hover:bg-accent-cyan"
             >
               <ShoppingBag className="mr-2 size-4" /> Add to Cart
             </Button>
@@ -295,13 +332,14 @@ function ProductPage() {
                 });
                 navigate({ to: "/checkout" });
               }}
-              className="flex-1 rounded-full bg-accent-cyan font-bold uppercase tracking-tighter hover:bg-brand"
+              className="flex-1 rounded-full bg-accent-cyan font-semibold hover:bg-brand"
             >
               <ShoppingBag className="mr-2 size-4" /> Buy Now
             </Button>
             <Button
               size="lg"
               variant="outline"
+              aria-label="Add to wishlist"
               onClick={() => toggleWish.mutate({ product_id: product.id })}
               className="rounded-full"
             >
@@ -311,20 +349,20 @@ function ProductPage() {
 
           <div className="grid grid-cols-2 gap-3 pt-4">
             <div className="flex items-center gap-2 rounded-2xl bg-brand-soft p-3 text-sm">
-              <Truck className="size-5 text-brand" /> Free shipping —{" "}
+              <Truck className="size-5 text-brand" /> Shipping —{" "}
               <a href="/shipping" className="underline hover:text-brand">
                 details
               </a>
             </div>
             <div className="flex items-center gap-2 rounded-2xl bg-brand-soft p-3 text-sm">
-              <ShieldCheck className="size-5 text-brand" /> 7-day return —{" "}
+              <ShieldCheck className="size-5 text-brand" /> Returns —{" "}
               <a href="/returns" className="underline hover:text-brand">
                 policy
               </a>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Secure checkout · COD available ·{" "}
+            Checkout options ·{" "}
             <a href="/faq" className="underline hover:text-brand">
               FAQ
             </a>{" "}
@@ -335,14 +373,14 @@ function ProductPage() {
           </p>
 
           <div className="pt-6">
-            <h3 className="mb-3 font-display text-xl uppercase">Description</h3>
+            <h3 className="mb-3 font-display text-xl">Description</h3>
             <p className="text-muted-foreground">{product.description}</p>
           </div>
 
           {Object.keys(specs).length > 0 && (
             <div className="pt-2">
-              <h3 className="mb-3 font-display text-xl uppercase">Specifications</h3>
-              <dl className="divide-y divide-border rounded-2xl bg-white ring-1 ring-brand/5">
+              <h3 className="mb-3 font-display text-xl">Specifications</h3>
+              <dl className="divide-y divide-border rounded-2xl bg-card ring-1 ring-border">
                 {Object.entries(specs).map(([k, v]) => (
                   <div key={k} className="flex justify-between px-4 py-3 text-sm">
                     <dt className="font-medium text-muted-foreground">{k}</dt>
@@ -357,7 +395,7 @@ function ProductPage() {
 
       {related && related.length > 0 && (
         <section className="mt-16">
-          <h2 className="mb-8 font-display text-3xl uppercase">Related Products</h2>
+          <h2 className="mb-8 font-display text-3xl">Related Products</h2>
           <div className="overflow-x-auto -mx-6 px-6 lg:mx-0 lg:px-0">
             <div className="flex gap-4 lg:grid lg:grid-cols-4">
               <div className="contents lg:hidden">

@@ -23,7 +23,7 @@ function OrderConfirmation() {
   const { user } = useAuth();
 
   const { data: order, isLoading } = useQuery({
-    queryKey: ["order-confirmation", orderId],
+    queryKey: ["order-confirmation", user?.id, orderId],
     enabled: !!user && !!orderId,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -71,13 +71,13 @@ function OrderConfirmation() {
   const addr = order.shipping_address_snapshot as Record<string, string> | null;
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-12">
+    <div className="order-print-area mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
       {/* Success Header */}
       <div className="text-center mb-8">
         <CheckCircle
           className={`mx-auto size-16 ${isPaid || isCOD ? "text-success" : "text-muted-foreground"}`}
         />
-        <h1 className="mt-4 font-display text-3xl uppercase">
+        <h1 className="mt-4 font-display text-3xl">
           {isPaid ? "Payment Successful" : isCOD ? "Order Confirmed" : "Order Placed"}
         </h1>
         <p className="mt-2 text-muted-foreground">
@@ -90,7 +90,7 @@ function OrderConfirmation() {
       </div>
 
       {/* Timeline */}
-      <div className="rounded-3xl bg-white p-6 ring-1 ring-brand/5 mb-6">
+      <div className="premium-surface p-5 sm:p-6 mb-6">
         <h2 className="font-display text-sm uppercase tracking-widest text-muted-foreground mb-4">
           Order Progress
         </h2>
@@ -112,7 +112,7 @@ function OrderConfirmation() {
       </div>
 
       {/* Order Details Card */}
-      <div className="rounded-3xl bg-white p-6 ring-1 ring-brand/5 space-y-4">
+      <div className="premium-surface p-5 sm:p-6 space-y-4">
         {/* Order Number */}
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div>
@@ -210,7 +210,7 @@ function OrderConfirmation() {
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col sm:flex-row gap-3 mt-6">
+      <div className="print-hidden mt-6 flex flex-col gap-3 sm:flex-row">
         <Button asChild className="flex-1 rounded-full" variant="outline">
           <Link to="/account" hash="orders">
             <ShoppingBag className="mr-2 size-4" /> View My Orders
@@ -221,6 +221,12 @@ function OrderConfirmation() {
         </Button>
       </div>
 
+      <Button variant="outline" className="print-hidden mt-4 w-full" onClick={() => window.print()}>
+        Print / save order summary
+      </Button>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        Order summary — not a tax invoice.
+      </p>
       {hasTracking && (
         <div className="mt-4 text-center">
           <Link to="/track" className="text-sm text-brand hover:underline">
