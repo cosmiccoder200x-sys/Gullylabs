@@ -6,8 +6,12 @@ serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
     const raw = await req.text();
-    await processWebhook(raw, req.headers.get("x-razorpay-signature"), env("RAZORPAY_WEBHOOK_SECRET"),
-      async (payment) => settle(service(), payment));
+    await processWebhook(
+      raw,
+      req.headers.get("x-razorpay-signature"),
+      env("RAZORPAY_WEBHOOK_SECRET"),
+      async (payment) => settle(service(), payment),
+    );
     return json({ received: true });
   } catch (error) {
     return failure(error);
