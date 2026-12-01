@@ -88,7 +88,7 @@ jobs:
             *) echo "Refusing non-local database"; exit 1 ;;
           esac
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/rehearsal/legacy-fixture.sql
-          for migration in /tmp/gully-forward-migrations/20261201000001_* /tmp/gully-forward-migrations/20261201000002_* /tmp/gully-forward-migrations/20261202000001_*; do
+          for migration in /tmp/gully-forward-migrations/20261201000001_* /tmp/gully-forward-migrations/20261201000002_* /tmp/gully-forward-migrations/20261202000001_* /tmp/gully-forward-migrations/20261202000002_*; do
             echo "Applying $(basename "$migration")"
             psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
           done

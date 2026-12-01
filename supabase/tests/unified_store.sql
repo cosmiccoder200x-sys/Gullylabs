@@ -4,13 +4,22 @@ UPDATE public.digital_store_config SET selling_mode='hybrid';
 INSERT INTO auth.users(id,email) VALUES
  ('d0000000-0000-4000-8000-000000000001','digital-a@example.invalid'),
  ('d0000000-0000-4000-8000-000000000002','digital-b@example.invalid');
-INSERT INTO public.digital_products(id,slug,title,category,price_paise,published) VALUES
- ('d0000000-0000-4000-8000-000000000003','digital-test','Digital fixture','Templates',29900,true),
- ('d0000000-0000-4000-8000-000000000004','digital-hidden','Hidden fixture','Templates',19900,false);
+INSERT INTO public.digital_products(id,slug,title,category,price_paise,published,description) VALUES
+ ('d0000000-0000-4000-8000-000000000003','digital-test','Digital fixture','Templates',29900,false,'Test description'),
+ ('d0000000-0000-4000-8000-000000000004','digital-hidden','Hidden fixture','Templates',19900,false,'Draft description');
 INSERT INTO storage.objects(bucket_id,name) VALUES
- ('digital-files','d0000000-0000-4000-8000-000000000003/test.pdf');
+ ('digital-files','d0000000-0000-4000-8000-000000000003/e1000000-0000-4000-8000-000000000009.pdf');
 INSERT INTO public.digital_assets(product_id,object_path,filename) VALUES
- ('d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000003/test.pdf','test.pdf');
+ ('d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000003/e1000000-0000-4000-8000-000000000009.pdf','test.pdf');
+UPDATE public.digital_products SET published=true WHERE slug='digital-test';
+DO $$ BEGIN
+ BEGIN
+   UPDATE public.digital_products SET published=true WHERE slug='digital-hidden';
+   RAISE EXCEPTION 'Missing file allowed publication';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM<>'A published product requires a description, licence and private file' THEN RAISE; END IF;
+ END;
+END $$;
 SET LOCAL ROLE anon;
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM public.digital_products WHERE slug='digital-hidden') THEN RAISE EXCEPTION 'Draft exposed'; END IF;
@@ -148,7 +157,7 @@ BEGIN
    IF (SELECT EXISTS(SELECT 1 FROM public.digital_products WHERE slug='digital-test')) IS DISTINCT FROM (step.target IN ('digital','hybrid')) THEN
      RAISE EXCEPTION 'Digital catalogue gate failed in %',step.target;
    END IF;
-   IF NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files' AND name='d0000000-0000-4000-8000-000000000003/test.pdf') THEN
+   IF NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files' AND name='d0000000-0000-4000-8000-000000000003/e1000000-0000-4000-8000-000000000009.pdf') THEN
      RAISE EXCEPTION 'Existing download revoked in %',step.target;
    END IF;
    PERFORM set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
