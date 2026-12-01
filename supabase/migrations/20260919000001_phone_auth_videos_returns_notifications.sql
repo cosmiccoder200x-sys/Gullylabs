@@ -136,7 +136,7 @@ BEGIN
     NEW.updated_at = now();
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql SET search_path = '';
+$$ LANGUAGE plpgsql SET search_path = '';
 
 DROP TRIGGER IF EXISTS return_requests_updated ON public.return_requests;
 CREATE TRIGGER return_requests_updated BEFORE UPDATE ON public.return_requests
