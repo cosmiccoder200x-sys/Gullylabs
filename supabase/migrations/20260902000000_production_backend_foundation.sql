@@ -342,7 +342,7 @@ CREATE OR REPLACE FUNCTION public.create_order_with_stock_check(
     p_shipping_address JSONB,
     p_payment_method TEXT DEFAULT 'cod',
     p_coupon_code TEXT DEFAULT NULL,
-    p_customer_email TEXT
+    p_customer_email TEXT DEFAULT NULL
 ) RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER

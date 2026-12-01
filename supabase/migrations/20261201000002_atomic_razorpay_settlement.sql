@@ -3,6 +3,8 @@
 -- Do not deduplicate legacy records automatically: index creation must fail on conflicting data.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_razorpay_internal_order ON public.payments(order_id)
   WHERE provider = 'razorpay';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_unique_razorpay_order
+  ON public.payments(provider_order_id) WHERE provider_order_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_razorpay_payment_id ON public.payments(provider_payment_id)
   WHERE provider = 'razorpay' AND provider_payment_id IS NOT NULL;
 
