@@ -149,3 +149,34 @@ jobs:
           deno-version: v2.5.6
       - name: Typecheck all payment functions
         run: deno check --no-config supabase/functions/create-razorpay-order/index.ts supabase/functions/verify-razorpay-payment/index.ts supabase/functions/digital-checkout/index.ts supabase/functions/razorpay-webhook/index.ts
+  dependency-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate review-only compatible lockfile remediation
+        shell: bash
+        run: |
+          cp package-lock.json /tmp/gully-lock-before.json
+          cp package.json /tmp/gully-package-before.json
+          npm install --package-lock-only --ignore-scripts --save-exact zod@4.6.7
+          # Candidate only; a failing audit remains blocking in dependency-security.
+          result=0
+          npm audit fix --package-lock-only --ignore-scripts || result=$?
+          echo "Candidate resolver exit: $result"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          const before=JSON.parse(fs.readFileSync('/tmp/gully-lock-before.json','utf8'));
+          const after=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const changed=Object.fromEntries(Object.entries(after.packages).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(before.packages[k])));
+          const removed=Object.keys(before.packages).filter(k=>!(k in after.packages));
+          const {packages,...metadata}=after;
+          const delta={changed,removed,metadata,order:Object.keys(packages),manifest:JSON.parse(fs.readFileSync('package.json','utf8')),hash:crypto.createHash('sha256').update(JSON.stringify(after,null,2)+'\n').digest('hex')};
+          const encoded=Buffer.from(JSON.stringify(delta)).toString('base64');
+          for(let i=0;i<encoded.length;i+=3000) console.log('GULLY_LOCK_DELTA:'+encoded.slice(i,i+3000));
+          console.log('Changed entries:',Object.keys(changed).length,'Removed:',removed.length);
+          JS
