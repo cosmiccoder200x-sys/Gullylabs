@@ -515,3 +515,29 @@ CREATE TRIGGER trg_protect_online_order_payment BEFORE UPDATE ON public.orders
 REVOKE INSERT,UPDATE,DELETE ON public.payments FROM PUBLIC,anon,authenticated;
 REVOKE INSERT,DELETE ON public.orders FROM PUBLIC,anon,authenticated;
 REVOKE INSERT,UPDATE,DELETE ON public.order_items FROM PUBLIC,anon,authenticated;
+
+-- Hosted preflight: views must respect caller RLS, and inventory view is staff-only.
+ALTER VIEW public.category_product_counts SET (security_invoker = true);
+CREATE OR REPLACE VIEW public.low_stock_products WITH (security_invoker = true) AS
+SELECT id, name, slug, stock, sku, supplier_id FROM public.products
+WHERE is_active = true AND stock <= 5
+  AND (current_user = 'service_role' OR public.has_role(auth.uid(), 'admin'))
+ORDER BY stock ASC;
+REVOKE ALL ON public.low_stock_products FROM PUBLIC, anon;
+GRANT SELECT ON public.low_stock_products TO authenticated, service_role;
+
+-- Customers may only set the read timestamp of a notification for their own order.
+REVOKE UPDATE ON public.delivery_notifications FROM PUBLIC, anon, authenticated;
+GRANT UPDATE (read_at) ON public.delivery_notifications TO authenticated;
+DROP POLICY IF EXISTS "Users can mark own delivery notifications read" ON public.delivery_notifications;
+CREATE POLICY "Users can mark own delivery notifications read"
+  ON public.delivery_notifications FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id AND o.user_id = auth.uid())
+    AND (user_id IS NULL OR user_id = auth.uid()))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id AND o.user_id = auth.uid())
+    AND (user_id IS NULL OR user_id = auth.uid()) AND read_at IS NOT NULL);
+
+-- Trigger-only functions do not need direct public RPC access.
+REVOKE EXECUTE ON FUNCTION public.enqueue_order_notification(), public.log_order_status_change(),
+  public.prevent_verified_tamper(), public.refresh_product_rating(), public.set_verified_purchase()
+  FROM PUBLIC, anon, authenticated;
