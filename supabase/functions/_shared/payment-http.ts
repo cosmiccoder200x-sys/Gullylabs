@@ -1,5 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.1";
-import { PaymentError, type Evidence } from "./payment-core.ts";
+import {
+  allowedCheckoutOrigin,
+  assertPaymentMode,
+  PaymentError,
+  type Evidence,
+} from "./payment-core.ts";
 
 export function env(name: string): string {
   const value = Deno.env.get(name);
@@ -8,16 +13,24 @@ export function env(name: string): string {
 }
 
 export function cors(req: Request): Record<string, string> {
-  const allowed = (Deno.env.get("ALLOWED_ORIGIN") || "https://gullygadget.com")
-    .split(",")
-    .map((origin) => origin.trim());
-  const origin = req.headers.get("Origin") || "";
+  const origin = req.headers.get("Origin");
+  const allowed = allowedCheckoutOrigin(origin, Deno.env.get("ALLOWED_ORIGIN"));
   return {
-    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
+    ...(origin && allowed ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     Vary: "Origin",
   };
+}
+
+export function checkoutOriginAllowed(req: Request): boolean {
+  return allowedCheckoutOrigin(req.headers.get("Origin"), Deno.env.get("ALLOWED_ORIGIN"));
+}
+
+export function paymentKeyId(): string {
+  const keyId = env("RAZORPAY_KEY_ID");
+  assertPaymentMode(keyId, Deno.env.get("RAZORPAY_MODE"));
+  return keyId;
 }
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {

@@ -174,3 +174,37 @@ export async function processWebhook(
     throw new PaymentError(503, "Payment persistence failed; retry");
   }
 }
+
+/** Only explicitly configured HTTPS origins (or local development HTTP) are allowed. */
+export function allowedCheckoutOrigin(
+  origin: string | null,
+  configured: string | undefined,
+): boolean {
+  if (!configured?.trim()) return false;
+  if (!origin) return true;
+  return configured.split(",").some((entry) => {
+    const candidate = entry.trim();
+    try {
+      const url = new URL(candidate);
+      return (
+        url.origin === candidate &&
+        (url.protocol === "https:" ||
+          (url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) &&
+        origin === candidate
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Test keys are the safe default. Live requires a separate explicit switch. */
+export function assertPaymentMode(keyId: string, mode: string | undefined): void {
+  const required = mode ?? "test";
+  if (
+    (required !== "test" && required !== "live") ||
+    !new RegExp("^rzp_" + required + "_[A-Za-z0-9]+$").test(keyId)
+  ) {
+    throw new PaymentError(503, "Payment mode is not configured");
+  }
+}
