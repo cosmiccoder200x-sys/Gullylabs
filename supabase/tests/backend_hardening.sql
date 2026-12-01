@@ -197,4 +197,23 @@ DO $$ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Owner cannot mark notification read'; END IF;
 END $$;
 RESET ROLE;
+-- COD minimum is authoritative and failed checkout must not consume stock or cart.
+UPDATE public.shipping_config SET cod_min_order_value=10000 WHERE is_active;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000002',true);
+DO $$
+DECLARE product uuid:='f0000000-0000-4000-8000-000000000003'; before_stock integer;
+BEGIN
+ SELECT stock INTO before_stock FROM public.products WHERE id=product;
+ BEGIN
+   PERFORM public.create_order_with_stock_check(auth.uid(),
+    jsonb_build_array(jsonb_build_object('product_id',product,'variant_id',NULL,'quantity',1)),
+    '{"full_name":"Test User","phone":"9999999999","line1":"Test Road","city":"Test City","state":"Test State","pincode":"123456"}','cod');
+   RAISE EXCEPTION 'COD below minimum accepted';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'Cart is below the minimum COD subtotal' THEN RAISE; END IF; END;
+ IF (SELECT stock FROM public.products WHERE id=product)<>before_stock OR
+    NOT EXISTS(SELECT 1 FROM public.cart_items WHERE user_id=auth.uid() AND product_id=product AND quantity=1)
+    THEN RAISE EXCEPTION 'Failed COD changed cart or stock'; END IF;
+END $$;
+RESET ROLE;
 ROLLBACK;

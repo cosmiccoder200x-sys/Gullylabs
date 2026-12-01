@@ -111,7 +111,7 @@ function Checkout() {
         .from("shipping_config")
         .select("base_shipping_charge, free_shipping_threshold, cod_min_order_value")
         .eq("is_active", true)
-        .order("updated_at", { ascending: false })
+        .order("updated_at", { ascending: false, nullsFirst: false })
         .order("id")
         .limit(1)
         .maybeSingle();
@@ -310,6 +310,8 @@ function Checkout() {
 
   const place = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (shippingError || shippingLoading || codUnavailable) return;
 
     // Prevent double submission
     if (processingRef.current || busy) return;

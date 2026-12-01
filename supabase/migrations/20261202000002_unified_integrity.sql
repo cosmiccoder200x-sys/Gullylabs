@@ -47,3 +47,20 @@ END $$;
 CREATE TRIGGER guard_cod_minimum BEFORE INSERT ON public.orders
  FOR EACH ROW EXECUTE FUNCTION public.guard_cod_minimum();
 REVOKE EXECUTE ON FUNCTION public.guard_cod_minimum() FROM PUBLIC,anon,authenticated;
+
+-- Match server and browser shipping preview; fail closed if config is missing.
+CREATE OR REPLACE FUNCTION public.calculate_shipping(p_subtotal numeric)
+RETURNS numeric LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $$
+DECLARE base numeric; threshold numeric;
+BEGIN
+  IF p_subtotal IS NULL OR p_subtotal<0 THEN RAISE EXCEPTION 'Invalid subtotal'; END IF;
+  SELECT base_shipping_charge,free_shipping_threshold INTO base,threshold
+    FROM public.shipping_config WHERE is_active ORDER BY updated_at DESC NULLS LAST,id LIMIT 1;
+  IF NOT FOUND OR base IS NULL OR threshold IS NULL OR base<0 OR threshold<0
+    THEN RAISE EXCEPTION 'Shipping configuration unavailable'; END IF;
+  IF p_subtotal=0 OR p_subtotal>=threshold THEN RETURN 0; END IF;
+  RETURN base;
+END $$;
+-- Existing active config values must be nonnegative; do not silently fix data.
+ALTER TABLE public.shipping_config ADD CONSTRAINT unified_shipping_nonnegative
+ CHECK(base_shipping_charge>=0 AND free_shipping_threshold>=0 AND COALESCE(cod_min_order_value,0)>=0);
