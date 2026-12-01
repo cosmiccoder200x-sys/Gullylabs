@@ -242,11 +242,16 @@ function ModeLayout() {
             </Link>
             {isAdmin && <Link to="/admin">Admin</Link>}
             {user ? (
-              <button className="text-sm text-brand" onClick={async () => {
-                const { error } = await supabase.auth.signOut();
-                if (error) toast.error(error.message);
-                else window.location.assign("/");
-              }}>Sign out</button>
+              <button
+                className="text-sm text-brand"
+                onClick={async () => {
+                  const { error } = await supabase.auth.signOut();
+                  if (error) toast.error(error.message);
+                  else window.location.assign("/");
+                }}
+              >
+                Sign out
+              </button>
             ) : (
               <Link to="/auth">Sign in</Link>
             )}

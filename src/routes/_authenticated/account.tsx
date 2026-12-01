@@ -101,7 +101,11 @@ function Account() {
   });
 
   // Fetch orders
-  const { data: orders, isError: ordersError, isPending: ordersLoading } = useQuery({
+  const {
+    data: orders,
+    isError: ordersError,
+    isPending: ordersLoading,
+  } = useQuery({
     queryKey: ["orders", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -334,7 +338,11 @@ function Account() {
         {/* Orders Tab */}
         <TabsContent value="downloads">{user && <DigitalLibrary key={user.id} />}</TabsContent>
         <TabsContent value="orders" className="mt-6 space-y-4">
-          {ordersError && <p role="alert" className="text-destructive">Could not load orders. Please retry.</p>}
+          {ordersError && (
+            <p role="alert" className="text-destructive">
+              Could not load orders. Please retry.
+            </p>
+          )}
           {ordersLoading && <p role="status">Loading orders…</p>}
           {(orders ?? []).length === 0 && (
             <EmptyState
@@ -517,7 +525,11 @@ function Account() {
 
         {/* Addresses Tab */}
         <TabsContent value="addresses" className="mt-6 space-y-4">
-          {addressesError && <p role="alert" className="text-destructive">Could not load saved addresses.</p>}
+          {addressesError && (
+            <p role="alert" className="text-destructive">
+              Could not load saved addresses.
+            </p>
+          )}
           {/* Address Form */}
           <div className="rounded-3xl bg-card p-6 ring-1 ring-border max-w-lg">
             <h2 className="font-display text-xl mb-4 flex items-center gap-2">

@@ -104,7 +104,11 @@ function Checkout() {
   });
 
   // Shipping config (server authoritative but preview-fetched)
-  const { data: shippingConfig, isError: shippingError, isPending: shippingLoading } = useQuery({
+  const {
+    data: shippingConfig,
+    isError: shippingError,
+    isPending: shippingLoading,
+  } = useQuery({
     queryKey: ["shipping-config"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -139,7 +143,8 @@ function Checkout() {
     const threshold = Number(shippingConfig?.free_shipping_threshold ?? 999);
     return subtotal >= threshold ? 0 : base;
   })();
-  const codUnavailable = paymentMethod === "cod" && subtotal < Number(shippingConfig?.cod_min_order_value ?? 0);
+  const codUnavailable =
+    paymentMethod === "cod" && subtotal < Number(shippingConfig?.cod_min_order_value ?? 0);
   const discount = appliedCoupon?.discount ?? 0;
   const total = Math.max(0, subtotal + shipping - discount);
 
@@ -387,7 +392,9 @@ function Checkout() {
 
       {(shippingError || codUnavailable) && (
         <p role="alert" className="mb-4 rounded-xl border p-4 text-destructive">
-          {shippingError ? "Shipping configuration unavailable. Retry later." : "Your cart is below the minimum cash-on-delivery subtotal. Choose online payment or update your cart."}
+          {shippingError
+            ? "Shipping configuration unavailable. Retry later."
+            : "Your cart is below the minimum cash-on-delivery subtotal. Choose online payment or update your cart."}
         </p>
       )}
       {hasValidationErrors && (
@@ -662,7 +669,14 @@ function Checkout() {
           </div>
           <Button
             type="submit"
-            disabled={busy || hasValidationErrors || isEmptyCart || shippingError || shippingLoading || codUnavailable}
+            disabled={
+              busy ||
+              hasValidationErrors ||
+              isEmptyCart ||
+              shippingError ||
+              shippingLoading ||
+              codUnavailable
+            }
             size="lg"
             className="mt-4 w-full rounded-full bg-brand font-semibold hover:bg-brand/90"
           >

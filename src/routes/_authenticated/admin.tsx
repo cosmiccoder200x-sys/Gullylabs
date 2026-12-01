@@ -215,7 +215,15 @@ function Admin() {
   const [section, setSection] = useState("dashboard");
 
   if (authLoading || isLoading) return <div className="p-12 text-center">Checking access…</div>;
-  if (isError) return <div className="p-12 text-center"><p role="alert">Could not verify administrator access.</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
+  if (isError)
+    return (
+      <div className="p-12 text-center">
+        <p role="alert">Could not verify administrator access.</p>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-md p-12 text-center">
