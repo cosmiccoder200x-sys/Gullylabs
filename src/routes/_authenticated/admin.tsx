@@ -22,6 +22,7 @@ import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { AdminAnalytics } from "@/components/admin/AdminAnalytics";
 import { AdminInventory } from "@/components/admin/AdminInventory";
 import { AdminCustomers } from "@/components/admin/AdminCustomers";
+import { ProductEditor } from "@/components/admin/ProductEditor";
 import { Package, MessageCircle, CheckCircle, XCircle, Clock } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -843,6 +844,7 @@ function AdminOrderCard({
 }
 
 function AdminProducts() {
+  const [editing, setEditing] = useState<Database["public"]["Tables"]["products"]["Row"] | "new" | null>(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [stockFilter, setStockFilter] = useState("all");
@@ -860,13 +862,14 @@ function AdminProducts() {
     },
   });
 
-  const { data: products } = useQuery({
+  const { data: products, isPending, isError } = useQuery({
     queryKey: ["admin-products"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("products")
         .select("*")
         .order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -876,13 +879,13 @@ function AdminProducts() {
     queryFn: async () => {
       const { data } = await supabase
         .from("order_items")
-        .select("product_id, quantity, unit_price, order_id");
+        .select("product_id, quantity, price, order_id");
       const map = new Map<string, { units: number; revenue: number; orders: Set<string> }>();
       for (const r of data ?? []) {
         if (!r.product_id) continue;
         const cur = map.get(r.product_id) ?? { units: 0, revenue: 0, orders: new Set<string>() };
         cur.units += r.quantity;
-        cur.revenue += Number(r.unit_price ?? 0) * r.quantity;
+        cur.revenue += Number(r.price ?? 0) * r.quantity;
         cur.orders.add(r.order_id);
         map.set(r.product_id, cur);
       }
@@ -923,6 +926,24 @@ function AdminProducts() {
 
   return (
     <div className="mt-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl uppercase">Products</h2>
+          <p className="text-sm text-muted-foreground">Add products or update your catalogue.</p>
+        </div>
+        <Button onClick={() => setEditing("new")} disabled={editing !== null}>
+          + Add product
+        </Button>
+      </div>
+      {editing && (
+        <ProductEditor
+          key={editing === "new" ? "new" : editing.id}
+          product={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {isPending && <p className="text-sm text-muted-foreground">Loading products…</p>}
+      {isError && <p className="text-sm text-destructive">Could not load products. Refresh to retry.</p>}
       {lowStock.length > 0 && (
         <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
           <p className="text-sm font-bold text-amber-800">
@@ -998,7 +1019,7 @@ function AdminProducts() {
         </Select>
       </div>
 
-      {filtered.length === 0 ? (
+      {!isPending && !isError && filtered.length === 0 ? (
         <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-border">
           <p className="text-sm text-muted-foreground">No products match filters.</p>
         </div>
@@ -1013,6 +1034,7 @@ function AdminProducts() {
                 <th className="p-3">Revenue</th>
                 <th className="p-3">Orders</th>
                 <th className="p-3">Status</th>
+                <th className="p-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -1069,6 +1091,16 @@ function AdminProducts() {
                     <td className="p-3 text-center">{perf?.orders.size ?? 0}</td>
                     <td className="p-3 text-center text-xs">
                       {p.is_active ? "Published" : "Unpublished"}
+                    </td>
+                    <td className="p-3 text-center">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={editing !== null}
+                        onClick={() => setEditing(p)}
+                      >
+                        Edit
+                      </Button>
                     </td>
                   </tr>
                 );
