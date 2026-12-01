@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-store";
 import { useWishlist, useToggleWishlist, useAddToCart } from "@/lib/cart";
@@ -29,6 +29,7 @@ import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { DigitalLibrary } from "@/components/digital/DigitalLibrary";
+import { useSellingMode } from "@/lib/digital";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -41,6 +42,14 @@ function Account() {
   const { user, loading: authLoading } = useAuth();
 
   const qc = useQueryClient();
+  const mode = useSellingMode();
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const [tab, setTab] = useState("orders");
+  useEffect(() => {
+    const target = hash.replace(/^#/, "");
+    if (["orders", "downloads", "profile", "addresses", "wishlist", "returns", "referrals"].includes(target)) setTab(target);
+    else if (mode.data === "digital") setTab("downloads");
+  }, [hash, mode.data]);
   const { data: wishlist } = useWishlist(!!user);
   const addToCart = useAddToCart();
   const toggleWish = useToggleWishlist();
@@ -297,12 +306,13 @@ function Account() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <h1 className="mb-2 font-display text-4xl uppercase">My Account</h1>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <p className="premium-eyebrow">Your workspace</p>
+      <h1 className="mb-2 mt-2 font-display text-3xl sm:text-4xl">My account</h1>
       <p className="mb-8 text-muted-foreground">{user?.email}</p>
 
-      <Tabs defaultValue="orders">
-        <TabsList>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1 p-1">
           <TabsTrigger value="downloads">Downloads</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
           <TabsTrigger value="profile">Profile</TabsTrigger>
@@ -330,7 +340,7 @@ function Account() {
               o.status !== "cancelled";
             const hasTracking = !!o.tracking_number;
             return (
-              <div key={o.id} className="rounded-3xl bg-white p-6 ring-1 ring-border">
+              <div key={o.id} className="rounded-3xl bg-card p-6 ring-1 ring-border">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
@@ -356,7 +366,7 @@ function Account() {
                   <span className="text-sm text-muted-foreground">
                     {new Date(o.created_at).toLocaleDateString()}
                   </span>
-                  <span className="font-display text-xl italic">{formatINR(Number(o.total))}</span>
+                  <span className="font-display text-xl font-semibold">{formatINR(Number(o.total))}</span>
                 </div>
                 <div className="space-y-1 text-sm">
                   {o.order_items?.map((it: Record<string, unknown>) => (
@@ -423,8 +433,8 @@ function Account() {
 
         {/* Profile Tab */}
         <TabsContent value="profile" className="mt-6">
-          <div className="rounded-3xl bg-white p-6 ring-1 ring-border max-w-lg">
-            <h2 className="font-display text-xl uppercase mb-4 flex items-center gap-2">
+          <div className="rounded-3xl bg-card p-6 ring-1 ring-border max-w-lg">
+            <h2 className="font-display text-xl mb-4 flex items-center gap-2">
               <User className="size-5" /> Profile
             </h2>
             {editingProfile ? (
@@ -495,8 +505,8 @@ function Account() {
         {/* Addresses Tab */}
         <TabsContent value="addresses" className="mt-6 space-y-4">
           {/* Address Form */}
-          <div className="rounded-3xl bg-white p-6 ring-1 ring-border max-w-lg">
-            <h2 className="font-display text-xl uppercase mb-4 flex items-center gap-2">
+          <div className="rounded-3xl bg-card p-6 ring-1 ring-border max-w-lg">
+            <h2 className="font-display text-xl mb-4 flex items-center gap-2">
               <MapPin className="size-5" /> {editingAddress ? "Edit Address" : "Add Address"}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -588,7 +598,7 @@ function Account() {
             {(addresses ?? []).map((addr) => (
               <div
                 key={addr.id}
-                className="rounded-2xl bg-white p-4 ring-1 ring-border flex items-start justify-between"
+                className="rounded-2xl bg-card p-4 ring-1 ring-border flex items-start justify-between"
               >
                 <div className="text-sm">
                   <p className="font-bold">
@@ -661,7 +671,7 @@ function Account() {
               image_url: string | null;
             };
             return (
-              <div key={w.id} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-border">
+              <div key={w.id} className="flex gap-3 rounded-2xl bg-card p-3 ring-1 ring-border">
                 <Link
                   to="/products/$slug"
                   params={{ slug: p.slug }}
@@ -738,7 +748,7 @@ function ReturnsTab() {
   return (
     <div className="space-y-3">
       {returns.map((r) => (
-        <div key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-border">
+        <div key={r.id} className="rounded-2xl bg-card p-4 ring-1 ring-border">
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium capitalize">{r.return_type}</p>

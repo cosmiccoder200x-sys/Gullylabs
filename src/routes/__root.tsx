@@ -230,10 +230,10 @@ function ModeLayout() {
         <header className="border-b">
           <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-5 py-4">
             <Link to="/" className="mr-auto font-display text-xl font-bold">
-              Gullylabs Digital
+              Gully<span className="text-brand">labs</span> Digital
             </Link>
             <Link to="/digital">Explore</Link>
-            <Link to="/account">Account & downloads</Link>
+            <Link to="/account" hash="downloads">Account & downloads</Link>
             <Link to="/admin">Admin</Link>
             <ThemeToggle />
           </nav>
@@ -253,7 +253,7 @@ function ModeLayout() {
         </div>
       )}
       {!availability.ready && (
-        <div role="status" className="border-b px-5 py-3 text-center text-sm">
+        <div role="status" className="border-b bg-brand-soft px-5 py-3 text-center text-sm">
           Store setup is incomplete. Browse products or manage your account; new sales are paused.
           <button className="ml-2 underline" onClick={() => void mode.refetch()}>
             Retry configuration
@@ -262,7 +262,7 @@ function ModeLayout() {
       )}
       <main className="flex-1">
         {checkoutPaused ? (
-          <section className="mx-auto max-w-xl space-y-4 p-8">
+          <section className="premium-surface mx-auto my-8 max-w-xl space-y-4 p-8">
             <h1 className="font-display text-2xl">Checkout unavailable</h1>
             <p>New purchases are paused until the store configuration is ready.</p>
             <Link to="/account" className="underline">
