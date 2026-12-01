@@ -83,3 +83,7 @@ supabase/
 ## Roadmap
 
 See [`NEXT_STEPS.md`](./NEXT_STEPS.md) for the full feature-by-feature rollout plan, known blockers, and the remaining digital-products, security, and SEO work.
+
+## Backend security verification
+
+See [the backend hardening checklist](docs/backend-hardening.md) for isolated regression tests, migration preflight, and staged payment rollout. Do not apply migrations to a live project before verifying its actual schema and migration history.
