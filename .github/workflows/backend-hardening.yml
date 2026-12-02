@@ -62,3 +62,90 @@ jobs:
       - name: Shut down local database
         if: always()
         run: supabase stop --no-backup
+  hosted-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Select sanitized hosted baseline
+        run: |
+          mv supabase/migrations /tmp/gully-forward-migrations
+          mkdir supabase/migrations
+          cp supabase/rehearsal/hosted-baseline/*.sql supabase/migrations/
+      - name: Start disposable hosted-schema rehearsal
+        run: supabase start
+      - name: Replay hosted baseline
+        run: supabase db reset --local --no-seed
+      - name: Apply only forward upgrades and verify preservation
+        shell: bash
+        run: |
+          DB_URL="$(supabase status -o json | jq -er '.DB_URL')"
+          case "$DB_URL" in
+            postgresql://*@127.0.0.1:*|postgresql://*@localhost:*) ;;
+            *) echo "Refusing non-local database"; exit 1 ;;
+          esac
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/rehearsal/legacy-fixture.sql
+          for migration in /tmp/gully-forward-migrations/20261201000001_* /tmp/gully-forward-migrations/20261201000002_* /tmp/gully-forward-migrations/20261202000001_* /tmp/gully-forward-migrations/20261202000002_*; do
+            echo "Applying $(basename "$migration")"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
+          done
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/rehearsal/assert-preserved.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/backend_hardening.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/unified_store.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser-test tooling
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/gully-browser" --no-audit --no-fund --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/gully-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser smoke tests against upgraded disposable Supabase
+        shell: bash
+        run: |
+          STATUS="$(supabase status -o json)"
+          export VITE_SUPABASE_URL="$(jq -er '.API_URL' <<< "$STATUS")"
+          case "$VITE_SUPABASE_URL" in
+            http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "Refusing non-local Supabase"; exit 1 ;;
+          esac
+          export VITE_SUPABASE_PUBLISHABLE_KEY="$(jq -er '.ANON_KEY' <<< "$STATUS")"
+          export SUPABASE_URL="$VITE_SUPABASE_URL"
+          export SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY"
+          export GULLY_LOCAL_SERVICE_KEY="$(jq -er '.SERVICE_ROLE_KEY' <<< "$STATUS")"
+          export GULLY_BROWSER_MODULES="$RUNNER_TEMP/gully-browser"
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/gully-browser-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          node tests/unified-browser.mjs
+      - name: Stop disposable database
+        if: always()
+        run: supabase stop --no-backup
+  dependency-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inspect locked dependency vulnerabilities
+        run: npm audit --audit-level=high
+  edge-typecheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.6
+      - name: Typecheck all payment functions
+        run: deno check --no-config supabase/functions/create-razorpay-order/index.ts supabase/functions/verify-razorpay-payment/index.ts supabase/functions/digital-checkout/index.ts supabase/functions/razorpay-webhook/index.ts

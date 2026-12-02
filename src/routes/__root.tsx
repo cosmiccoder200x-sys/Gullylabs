@@ -30,6 +30,8 @@ import { useSellingMode } from "@/lib/digital";
 import { storeAvailability } from "@/lib/store-availability";
 import { Marketplace } from "@/components/digital/Marketplace";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { useAuth, useIsAdmin } from "@/lib/auth-store";
+import { toast } from "sonner";
 
 function NotFoundComponent() {
   return (
@@ -217,6 +219,8 @@ function RootComponent() {
 
 function ModeLayout() {
   const mode = useSellingMode();
+  const { user } = useAuth();
+  const { data: isAdmin } = useIsAdmin(user);
   const path = useRouterState({ select: (state) => state.location.pathname });
   const availability = storeAvailability(mode.data, mode.isError);
   const digitalOnly = availability.digitalOnly;
@@ -236,7 +240,21 @@ function ModeLayout() {
             <Link to="/account" hash="downloads">
               Account & downloads
             </Link>
-            <Link to="/admin">Admin</Link>
+            {isAdmin && <Link to="/admin">Admin</Link>}
+            {user ? (
+              <button
+                className="text-sm text-brand"
+                onClick={async () => {
+                  const { error } = await supabase.auth.signOut();
+                  if (error) toast.error(error.message);
+                  else window.location.assign("/");
+                }}
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link to="/auth">Sign in</Link>
+            )}
             <ThemeToggle />
           </nav>
         </header>

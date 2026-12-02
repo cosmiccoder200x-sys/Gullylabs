@@ -4,13 +4,22 @@ UPDATE public.digital_store_config SET selling_mode='hybrid';
 INSERT INTO auth.users(id,email) VALUES
  ('d0000000-0000-4000-8000-000000000001','digital-a@example.invalid'),
  ('d0000000-0000-4000-8000-000000000002','digital-b@example.invalid');
-INSERT INTO public.digital_products(id,slug,title,category,price_paise,published) VALUES
- ('d0000000-0000-4000-8000-000000000003','digital-test','Digital fixture','Templates',29900,true),
- ('d0000000-0000-4000-8000-000000000004','digital-hidden','Hidden fixture','Templates',19900,false);
+INSERT INTO public.digital_products(id,slug,title,category,price_paise,published,description) VALUES
+ ('d0000000-0000-4000-8000-000000000003','digital-test','Digital fixture','Templates',29900,false,'Test description'),
+ ('d0000000-0000-4000-8000-000000000004','digital-hidden','Hidden fixture','Templates',19900,false,'Draft description');
 INSERT INTO storage.objects(bucket_id,name) VALUES
- ('digital-files','d0000000-0000-4000-8000-000000000003/test.pdf');
+ ('digital-files','d0000000-0000-4000-8000-000000000003/e1000000-0000-4000-8000-000000000009.pdf');
 INSERT INTO public.digital_assets(product_id,object_path,filename) VALUES
- ('d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000003/test.pdf','test.pdf');
+ ('d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000003/e1000000-0000-4000-8000-000000000009.pdf','test.pdf');
+UPDATE public.digital_products SET published=true WHERE slug='digital-test';
+DO $$ BEGIN
+ BEGIN
+   UPDATE public.digital_products SET published=true WHERE slug='digital-hidden';
+   RAISE EXCEPTION 'Missing file allowed publication';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM<>'A published product requires a description, licence and private file' THEN RAISE; END IF;
+ END;
+END $$;
 SET LOCAL ROLE anon;
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM public.digital_products WHERE slug='digital-hidden') THEN RAISE EXCEPTION 'Draft exposed'; END IF;
@@ -117,6 +126,43 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files') THEN RAISE EXCEPTION 'Test purchase grants live access'; END IF;
+END $$;
+RESET ROLE;
+-- Six directed transitions, using actual authenticated roles.
+RESET ROLE;
+UPDATE public.digital_store_config SET mode='test',selling_mode='physical';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
+DO $$
+DECLARE step record;
+BEGIN
+ FOR step IN SELECT * FROM (VALUES
+   ('physical','digital'),('digital','hybrid'),('hybrid','physical'),
+   ('physical','hybrid'),('hybrid','digital'),('digital','physical')
+ ) AS transitions(source,target)
+ LOOP
+   IF (SELECT selling_mode FROM public.digital_store_config WHERE id)<>step.source THEN
+     RAISE EXCEPTION 'Wrong starting mode: %',step.source;
+   END IF;
+   UPDATE public.digital_store_config SET selling_mode=step.target WHERE id;
+   IF NOT FOUND OR (SELECT selling_mode FROM public.digital_store_config WHERE id)<>step.target THEN
+     RAISE EXCEPTION 'Mode transition failed: % -> %',step.source,step.target;
+   END IF;
+   PERFORM set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
+   UPDATE public.digital_store_config SET selling_mode=step.source WHERE id;
+   IF FOUND THEN RAISE EXCEPTION 'Customer changed mode'; END IF;
+   IF (SELECT selling_mode FROM public.digital_store_config WHERE id)<>step.target THEN
+     RAISE EXCEPTION 'Mode was not persisted';
+   END IF;
+   IF (SELECT EXISTS(SELECT 1 FROM public.digital_products WHERE slug='digital-test')) IS DISTINCT FROM (step.target IN ('digital','hybrid')) THEN
+     RAISE EXCEPTION 'Digital catalogue gate failed in %',step.target;
+   END IF;
+   IF NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files' AND name='d0000000-0000-4000-8000-000000000003/e1000000-0000-4000-8000-000000000009.pdf') THEN
+     RAISE EXCEPTION 'Existing download revoked in %',step.target;
+   END IF;
+   PERFORM set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
+   RAISE NOTICE 'Verified transition % -> %',step.source,step.target;
+ END LOOP;
 END $$;
 RESET ROLE;
 ROLLBACK;

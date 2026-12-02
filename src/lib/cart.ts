@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-store";
 
 export type CartItem = {
   id: string;
@@ -51,6 +52,7 @@ export function useCart(userId?: string | null) {
         .select(
           `id, product_id, variant_id, quantity, ${getProductSelect()}, ${getVariantSelect()}`,
         )
+        .eq("user_id", userId!)
         .order("created_at", { ascending: true });
       if (error) throw error;
       return (data ?? []) as unknown as CartItem[];
@@ -78,7 +80,8 @@ export function useAddToCart() {
         query.is("variant_id", null);
       }
 
-      const { data: existing } = await query.maybeSingle();
+      const { data: existing, error: lookupError } = await query.maybeSingle();
+      if (lookupError) throw lookupError;
 
       if (existing) {
         const { error } = await supabase
@@ -131,15 +134,17 @@ export function useRemoveFromCart() {
 }
 
 export function useWishlist(enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ["wishlist"],
-    enabled,
+    queryKey: ["wishlist", user?.id],
+    enabled: enabled && !!user,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("wishlist_items")
         .select(
           `id, product_id, variant_id, product:products(id, name, slug, price, mrp, image_url, rating, review_count), variant:product_variants(id, price, mrp, stock, image_url, attributes)`,
-        );
+        )
+        .eq("user_id", user!.id);
       if (error) throw error;
       return data ?? [];
     },
@@ -166,11 +171,12 @@ export function useToggleWishlist() {
         return { added: false };
       }
 
-      await supabase.from("wishlist_items").insert({
+      const { error } = await supabase.from("wishlist_items").insert({
         user_id: user.user.id,
         product_id: product_id,
         variant_id: variant_id ?? null,
       });
+      if (error) throw error;
       return { added: true };
     },
     onSuccess: (r) => {

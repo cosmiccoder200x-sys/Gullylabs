@@ -3,7 +3,7 @@ import { ShoppingBag, Search, User as UserIcon, X, MessageCircle } from "lucide-
 import { useQuery } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth-store";
+import { useAuth, useIsAdmin } from "@/lib/auth-store";
 import { useCart } from "@/lib/cart";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -19,6 +19,7 @@ import {
 
 export function Header() {
   const { user } = useAuth();
+  const { data: isAdmin } = useIsAdmin(user);
   const { data: cart } = useCart(user?.id);
   const cartCount = (cart ?? []).reduce((n, c) => n + c.quantity, 0);
   const [q, setQ] = useState("");
@@ -244,9 +245,11 @@ export function Header() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin">Admin</Link>
-                  </DropdownMenuItem>
+                  {isAdmin && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin">Admin</Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem
                     onClick={async () => {
                       await supabase.auth.signOut();

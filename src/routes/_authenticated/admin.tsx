@@ -208,13 +208,22 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function Admin() {
-  const { user } = useAuth();
-  const { data: isAdmin, isLoading } = useIsAdmin(user);
+  const { user, loading: authLoading } = useAuth();
+  const { data: isAdmin, isLoading, isError, refetch } = useIsAdmin(user);
   const mode = useSellingMode();
   const digitalReady = !mode.isError && !!mode.data;
   const [section, setSection] = useState("dashboard");
 
-  if (isLoading) return <div className="p-12 text-center">Checking access…</div>;
+  if (authLoading || isLoading) return <div className="p-12 text-center">Checking access…</div>;
+  if (isError)
+    return (
+      <div className="p-12 text-center">
+        <p role="alert">Could not verify administrator access.</p>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-md p-12 text-center">
