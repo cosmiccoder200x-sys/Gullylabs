@@ -35,6 +35,13 @@ must(
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
+// Only report HTTP status and pathname, never auth headers or response bodies.
+page.on("response", (response) => {
+  const url = new URL(response.url());
+  if (url.origin === api && url.pathname.startsWith("/auth/v1/")) {
+    console.log("Local auth response:", response.status(), url.pathname);
+  }
+});
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
   if (["127.0.0.1", "localhost"].includes(url.hostname)) return route.continue();
@@ -44,7 +51,12 @@ const login = async (email) => {
   await page.goto(origin + "/auth?redirect=%2Fadmin");
   await page.locator("#auth-email").fill(email);
   await page.locator("#auth-password").fill(password);
+  const tokenResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.origin === api && url.pathname === "/auth/v1/token";
+  });
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  assert.equal((await tokenResponse).status(), 200, "Local password sign-in failed");
   await page.waitForURL("**/admin");
 };
 const selectMode = async (mode) => {
@@ -99,7 +111,7 @@ try {
       .single(),
   );
   assert.equal(product.published, true);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.locator("header").getByRole("button", { name: "Sign out", exact: true }).click();
   await page.waitForURL(origin + "/");
   await login(buyerEmail);
   await page.getByRole("heading", { name: "Admin Only" }).waitFor();
