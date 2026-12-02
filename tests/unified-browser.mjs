@@ -41,6 +41,12 @@ page.on("response", (response) => {
   if (url.origin === api && url.pathname.startsWith("/auth/v1/")) {
     console.log("Local auth response:", response.status(), url.pathname);
   }
+  if (
+    url.origin === api &&
+    /^(\/rest\/v1\/digital_|\/storage\/v1\/object\/digital-files\/)/.test(url.pathname)
+  ) {
+    console.log("Local digital API:", response.request().method(), response.status(), url.pathname);
+  }
 });
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
@@ -101,8 +107,36 @@ try {
     buffer: Buffer.from("Gullylabs local test file"),
   });
   await page.getByRole("checkbox", { name: "Publish product" }).check();
+  const uploads = [];
+  const recordUpload = (response) => {
+    const url = new URL(response.url());
+    if (
+      url.origin === api &&
+      url.pathname.startsWith("/storage/v1/object/digital-files/") &&
+      response.request().method() === "POST"
+    ) {
+      uploads.push({
+        status: response.status(),
+        contentType: response.request().headers()["content-type"],
+      });
+    }
+  };
+  page.on("response", recordUpload);
   await page.getByRole("button", { name: "Save and publish" }).click();
-  await page.getByText("Product published", { exact: true }).waitFor();
+  try {
+    await page
+      .getByText("Product published", { exact: true })
+      .or(page.getByTestId("digital-save-error"))
+      .first()
+      .waitFor();
+    const failure = page.getByTestId("digital-save-error");
+    if (await failure.count()) assert.fail(await failure.innerText());
+    assert.equal(uploads.length, 1, "Expected one private upload");
+    assert.ok(uploads[0].status >= 200 && uploads[0].status < 300, "Private upload failed");
+    assert.equal(uploads[0].contentType, "application/octet-stream");
+  } finally {
+    page.off("response", recordUpload);
+  }
   const product = must(
     await service
       .from("digital_products")

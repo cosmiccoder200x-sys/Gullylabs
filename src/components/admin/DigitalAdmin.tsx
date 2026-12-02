@@ -114,6 +114,7 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
   const [file, setFile] = useState<File>();
   const [published, setPublished] = useState(product?.published ?? false);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const asset = useQuery({
     queryKey: ["digital-asset", id],
     enabled: !!id,
@@ -130,6 +131,7 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
   const save = async () => {
     if (busy) return;
     setBusy(true);
+    setSaveError(null);
     try {
       if (!title.trim() || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
         throw new Error("Enter a title and valid slug");
@@ -186,17 +188,20 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
           throw new Error("Upload a supported file up to 50 MB");
         }
         const objectPath = productId + "/" + crypto.randomUUID() + "." + extension;
-        const upload = await supabase.storage.from("digital-files").upload(objectPath, file, {
+        // A File uses multipart upload with its original MIME type. Send raw bytes
+        // so the private bucket consistently receives application/octet-stream.
+        const bytes = await file.arrayBuffer();
+        const upload = await supabase.storage.from("digital-files").upload(objectPath, bytes, {
           upsert: false,
           contentType: "application/octet-stream",
         });
-        if (upload.error) throw upload.error;
+        if (upload.error) throw new Error("File upload failed: " + upload.error.message);
         const attach = await supabase.from("digital_assets").upsert({
           product_id: productId,
           object_path: objectPath,
           filename: file.name.slice(0, 200),
         });
-        if (attach.error) throw attach.error;
+        if (attach.error) throw new Error("File attachment failed: " + attach.error.message);
         setFile(undefined);
       }
       if (published) {
@@ -214,14 +219,15 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
           .select("id")
           .single();
         if (updated.error || !updated.data)
-          throw new Error("Publish failed; product remains a draft");
+          throw new Error(updated.error?.message || "Publish failed; product remains a draft");
       }
       toast.success(published ? "Product published" : "Draft saved");
       close();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Save failed. Review the draft and retry.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Save failed. Review the draft and retry.";
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
       void qc.invalidateQueries();
@@ -238,6 +244,15 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
       <h3 className="font-display text-xl">
         {product ? "Edit product" : "Create digital product"}
       </h3>
+      {saveError && (
+        <p
+          role="alert"
+          data-testid="digital-save-error"
+          className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive"
+        >
+          {saveError}
+        </p>
+      )}
       <fieldset disabled={busy} className="space-y-4">
         <Label htmlFor="title">Product title</Label>
         <Input
