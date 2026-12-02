@@ -128,6 +128,23 @@ DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='digital-files') THEN RAISE EXCEPTION 'Test purchase grants live access'; END IF;
 END $$;
 RESET ROLE;
+-- Exercise publication as an authenticated administrator, not a service-role fixture.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
+INSERT INTO public.digital_products(id,slug,title,category,price_paise,description)
+ VALUES('d0000000-0000-4000-8000-000000000005','admin-upload-test','Admin upload fixture','Templates',9900,'Test file');
+INSERT INTO storage.objects(bucket_id,name) VALUES
+ ('digital-files','d0000000-0000-4000-8000-000000000005/e1000000-0000-4000-8000-000000000010.txt');
+INSERT INTO public.digital_assets(product_id,object_path,filename) VALUES
+ ('d0000000-0000-4000-8000-000000000005','d0000000-0000-4000-8000-000000000005/e1000000-0000-4000-8000-000000000010.txt','fixture.txt')
+ ON CONFLICT(product_id) DO UPDATE SET object_path=excluded.object_path,filename=excluded.filename;
+UPDATE public.digital_products SET published=true WHERE slug='admin-upload-test';
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.digital_products WHERE slug='admin-upload-test' AND published) THEN
+   RAISE EXCEPTION 'Admin publication failed';
+ END IF;
+END $$;
+RESET ROLE;
 -- Six directed transitions, using actual authenticated roles.
 RESET ROLE;
 UPDATE public.digital_store_config SET mode='test',selling_mode='physical';
