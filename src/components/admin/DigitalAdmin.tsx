@@ -225,9 +225,7 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
       close();
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : "Save failed. Review the draft and retry.";
+        error instanceof Error ? error.message : "Save failed. Review the draft and retry.";
       setSaveError(message);
       toast.error(message);
     } finally {
@@ -247,7 +245,11 @@ function Editor({ product, close }: { product?: DigitalProduct; close: () => voi
         {product ? "Edit product" : "Create digital product"}
       </h3>
       {saveError && (
-        <p role="alert" data-testid="digital-save-error" className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          data-testid="digital-save-error"
+          className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive"
+        >
           {saveError}
         </p>
       )}
