@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,8 @@ function AuthPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [busy, setBusy] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
@@ -67,6 +69,7 @@ function AuthPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hydrated || busy || tab === "phone") return;
     setBusy(true);
     try {
       if (tab === "signup") {
@@ -166,7 +169,12 @@ function AuthPage() {
           Sign in to shop, track orders & save favourites
         </p>
 
-        <Button onClick={google} variant="outline" className="mb-4 w-full rounded-full">
+        <Button
+          onClick={google}
+          disabled={!hydrated}
+          variant="outline"
+          className="mb-4 w-full rounded-full"
+        >
           <Mail className="mr-2 size-4" /> Continue with Google
         </Button>
         <div className="mb-4 text-center text-xs uppercase tracking-widest text-muted-foreground">
@@ -185,11 +193,17 @@ function AuthPage() {
             <TabsTrigger value="phone">Phone</TabsTrigger>
           </TabsList>
 
-          <form onSubmit={onSubmit} className="mt-6 space-y-4" hidden={tab === "phone"}>
+          <form
+            onSubmit={onSubmit}
+            method="post"
+            className="mt-6 space-y-4"
+            hidden={tab === "phone"}
+          >
             <TabsContent value="signup" className="m-0">
               <Label htmlFor="auth-name">Full Name</Label>
               <Input
                 id="auth-name"
+                disabled={!hydrated || busy}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required={tab === "signup"}
@@ -200,6 +214,7 @@ function AuthPage() {
               <Label htmlFor="auth-email">Email</Label>
               <Input
                 id="auth-email"
+                disabled={!hydrated || busy}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -212,6 +227,7 @@ function AuthPage() {
               <div className="relative">
                 <Input
                   id="auth-password"
+                  disabled={!hydrated || busy}
                   autoComplete={tab === "signup" ? "new-password" : "current-password"}
                   type={showPassword ? "text" : "password"}
                   value={password}
@@ -232,7 +248,7 @@ function AuthPage() {
             </div>
             <Button
               type="submit"
-              disabled={busy}
+              disabled={!hydrated || busy}
               className="w-full rounded-full bg-brand font-bold uppercase tracking-tighter hover:bg-accent-cyan"
             >
               {busy ? "Please wait…" : tab === "signup" ? "Create Account" : "Sign In"}
@@ -260,7 +276,7 @@ function AuthPage() {
                 <Button
                   type="button"
                   onClick={sendPhoneOTP}
-                  disabled={otpBusy || phone.length !== 10}
+                  disabled={!hydrated || otpBusy || phone.length !== 10}
                   className="w-full rounded-full bg-brand font-bold uppercase tracking-tighter hover:bg-accent-cyan"
                 >
                   {otpBusy ? "Sending…" : "Send OTP"}
@@ -308,7 +324,7 @@ function AuthPage() {
                 <Button
                   type="button"
                   onClick={verifyOTP}
-                  disabled={otpBusy || otp.join("").length !== 6}
+                  disabled={!hydrated || otpBusy || otp.join("").length !== 6}
                   className="w-full rounded-full bg-brand font-bold uppercase tracking-tighter hover:bg-accent-cyan"
                 >
                   {otpBusy ? "Verifying…" : "Verify & Sign In"}
